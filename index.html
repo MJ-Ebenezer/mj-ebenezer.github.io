@@ -908,7 +908,7 @@ $('view').oninput=e=>{const t=e.target,d=t.dataset;if(t.id==='vtx'){VTX=t.value;
   else if(PH&&d.pt!=null)PH[+d.pt].title=t.value;else if(PH&&d.pl!=null)PH[+d.pl].local=t.value;else if(PH&&d.pr!=null)PH[+d.pr].resp=t.value;};
 $('view').onchange=e=>{const t=e.target,d=t.dataset;
   if(d.r){R[d.r]=t.value.trim();save();if(d.r!=='pauta'){const nt=$('nt'),keep=nt?nt.value:'';render();if(keep&&$('nt'))$('nt').value=keep}return}
-  if(d.tp!=null&&editT){const f=t.files&&t.files[0];t.value='';if(f)fotoURL(f).then(u=>{editPh[+d.tp]=u;render()}).catch(()=>{});return}
+  if(d.tp!=null&&editT){const f=t.files&&t.files[0];t.value='';if(f)fotoURL(f).then(u=>{editPh[+d.tp]=u;render()}).catch(()=>alert('Não consegui abrir essa foto. Tente outra foto ou tire um print dela e escolha o print.'));return}
   if(t.id==='cam'||t.id==='gal'){const f=t.files&&t.files[0];t.value='';readPhoto(f);return}
   if(PH){if(d.pc!=null)PH[+d.pc].on=t.checked;else if(d.pd!=null)PH[+d.pd].date=t.value;else if(d.py!=null)PH[+d.py].cat=t.value}};
 function newAct(pre){
