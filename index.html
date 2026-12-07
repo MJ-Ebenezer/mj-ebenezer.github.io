@@ -444,12 +444,13 @@ function buildFanfare(){const sr=22050,dur=1.05,n=Math.floor(sr*dur),f=new Float
   for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,x*32000,true)}
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
 let APL=null;
-function buildApplause(){const sr=24000,dur=1.9,n=Math.floor(sr*dur),f=new Float32Array(n);
+function buildApplause(){const sr=24000,dur=2.0,n=Math.floor(sr*dur),f=new Float32Array(n),D=.09;
+  {let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647*2-1};let lp=0;for(let i=0;i<Math.floor(.06*sr);i++){const t=i/sr;lp+=.35*(rnd()-lp);f[i]+=.9*lp*Math.exp(-t*70)+.7*Math.sin(2*Math.PI*(170-900*t)*t)*Math.exp(-t*35)}}
   const bell=(hz,st,d,amp)=>{const s0=Math.floor(st*sr),len=Math.min(n-s0,Math.floor(d*sr));for(let i=0;i<len;i++){const t=i/sr,env=(t<.012?t/.012:1)*Math.exp(-t*3.2/d);
     f[s0+i]+=amp*env*(Math.sin(2*Math.PI*hz*t)+.28*Math.sin(2*Math.PI*hz*2*t)*Math.exp(-t*6)+.08*Math.sin(2*Math.PI*hz*3*t)*Math.exp(-t*9))}};
-  [[523.25,0],[659.25,.09],[783.99,.18]].forEach(([h,st])=>bell(h,st,.5,.32));
-  [523.25,659.25,783.99,1046.5].forEach(h=>bell(h,.3,1.5,.2));
-  [[1567.98,.36],[2093,.46],[2637,.56]].forEach(([h,st])=>bell(h,st,.45,.07));
+  [[523.25,0],[659.25,.09],[783.99,.18]].forEach(([h,st])=>bell(h,st+D,.5,.32));
+  [523.25,659.25,783.99,1046.5].forEach(h=>bell(h,.3+D,1.5,.2));
+  [[1567.98,.36],[2093,.46],[2637,.56]].forEach(([h,st])=>bell(h,st+D,.45,.07));
   for(let i=1;i<n;i++)f[i]=f[i]*.92+f[i-1]*.08;
   let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(f[i]));const g=mx?0.5/mx:1;
   const fade=Math.floor(.15*sr);for(let i=0;i<fade;i++)f[n-1-i]*=i/fade;
@@ -457,6 +458,19 @@ function buildApplause(){const sr=24000,dur=1.9,n=Math.floor(sr*dur),f=new Float
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]*g))*32000,true);
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
+function confete(from){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const host=dlg.open?dlg:document.body,c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647';host.appendChild(c);
+  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+  const r=from?from.getBoundingClientRect():{left:W/2-1,top:H/2,width:2,height:0},ox=r.left+r.width/2,oy=r.top+r.height/2;
+  const COL=['#F5C210','#1E7FE0','#E8743B','#2E8B57','#ffffff','#B33A3A','#F5C210'];
+  const P=Array.from({length:150},()=>{const a=-Math.PI/2+(Math.random()-.5)*Math.PI*.95,v=7+Math.random()*10;return{x:ox+(Math.random()-.5)*r.width*.6,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:5+Math.random()*6,h:8+Math.random()*8,rot:Math.random()*6.28,vr:(Math.random()-.5)*.35,c:COL[Math.floor(Math.random()*COL.length)],round:Math.random()<.25,sw:Math.random()*6.28}});
+  const t0=performance.now();
+  const step=now=>{const t=now-t0;x.clearRect(0,0,W,H);let alive=0;
+    for(const p of P){p.vy+=.32;p.vx*=.985;p.vy*=.985;p.x+=p.vx+Math.sin((t/180)+p.sw)*.6;p.y+=p.vy;p.rot+=p.vr;if(p.y<H+30)alive++;
+      x.save();x.globalAlpha=Math.max(0,Math.min(1,(2600-t)/600));x.translate(p.x,p.y);x.rotate(p.rot);x.fillStyle=p.c;
+      if(p.round){x.beginPath();x.arc(0,0,p.w/2,0,6.283);x.fill()}else{x.scale(1,Math.abs(Math.cos(t/120+p.sw))*0.8+0.2);x.fillRect(-p.w/2,-p.h/2,p.w,p.h)}x.restore()}
+    if(alive&&t<2600)requestAnimationFrame(step);else c.remove()};
+  requestAnimationFrame(step)}
 function aplausos(){try{if(!APL){APL=new Audio(buildApplause());APL.preload='auto'}APL.currentTime=0;const pr=APL.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 window.__applause=buildApplause;
 function vitoria(){try{if(!SND){SND=new Audio(buildFanfare());SND.preload='auto'}SND.currentTime=0;const pr=SND.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
@@ -816,7 +830,7 @@ function open(id){
   const draw=()=>{
     dlg.innerHTML=`<div class="dh" style="background:${c.c}"><h2>${esc(e.t)}</h2><p>${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} · ${c.n}</p></div><div class="db"><div class="s">Local: ${esc(e.local)}<br>Responsável: ${esc(e.resp)}</div><div class="meter" title="Preparação"><i style="width:${prep(e)}%"></i></div>${bodyHTML(e)}<button class="concb${e.concl?' on':''}" id="conc" aria-pressed="${e.concl}">${e.concl?'✓ Atividade concluída <small>(toque para desfazer)</small>':'Atividade Concluída?'}</button><div class="acts">${ADMIN?'<button class="del" id="del">Excluir atividade</button>':''}<button class="pri" id="ok">Fechar</button></div></div>`;
     $('ok').onclick=()=>dlg.close();
-    $('conc').onclick=()=>{e.concl=!e.concl;if(e.concl)aplausos();upd();draw()};
+    $('conc').onclick=()=>{e.concl=!e.concl;if(e.concl)aplausos();upd();draw();if(e.concl)confete($('conc'))};
     const addStep=n=>{n=n.trim();if(!n)return;e.steps.push({n,ok:false,r:''});upd();draw()};
     if($('nsb')){$('nsb').onclick=()=>addStep($('ns').value);$('ns').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();addStep($('ns').value)}}}
     if($('del'))$('del').onclick=()=>{if($('del').dataset.sure){A=A.filter(x=>x!==e);save();dlg.close();render()}else{$('del').dataset.sure=1;$('del').textContent='Confirmar exclusão'}};
