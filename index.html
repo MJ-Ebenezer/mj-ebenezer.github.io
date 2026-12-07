@@ -121,6 +121,20 @@ textarea.ta{font:inherit;font-size:16px;min-height:96px;border-radius:10px;borde
 @media(max-width:600px){.nmk{font-size:0;height:8px;width:8px;padding:0;border-radius:50%;border:2px solid #3A2A2A;background:var(--sun)}}
 .dn{padding:10px 12px;border-radius:10px;background:var(--card);border:1px dashed var(--line)}.dn small{color:var(--mute);font-size:13px;display:block}.dn p{margin:2px 0 0;white-space:pre-wrap}
 .ign{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line)}.ign summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.shr{display:grid;gap:8px}.shr p{margin:0;font-size:14px;font-weight:600}.shb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wa,.calb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;text-align:center}
+.wa{background:#25D366;border-color:#1da851;color:#fff;grid-column:1/-1}.wa svg{width:20px;height:20px}
+.calmsg{font-size:13px;color:var(--mute);min-height:1em}
+.evf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.evt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg)}.evt img{width:100%;height:100%;object-fit:cover;display:block}
+.evt .evz{position:static;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;display:block}
+.evt button[data-evx]{position:absolute;top:4px;right:4px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:1}
+.evadd{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:10px;border:2px dashed var(--line);font-weight:600;font-size:14px;cursor:pointer;text-align:center;padding:6px}.evadd:focus-within{outline:3px solid var(--sky)}
+.zm{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.97);display:flex;align-items:center;justify-content:center;padding:16px}.zm img{max-width:100%;max-height:100%;border-radius:8px}.zm button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:24px}
+.pres{display:flex;align-items:center;gap:10px}.pres input{width:110px;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:700}
+.wel ol{margin:0;padding:0;list-style:none;display:grid;gap:12px}.wel li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}.wel li b{display:block}.wel .ic{width:34px;height:34px;border-radius:10px;background:var(--sun);display:flex;align-items:center;justify-content:center;font-size:18px}
+.wel .tip{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
+.linkb{min-height:32px;padding:0 6px;border:0;background:transparent;color:var(--ink);text-decoration:underline;font-size:13px}
+.prow{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center;font-size:14px}.prow em{font-style:normal;font-weight:700;text-align:right}
 .concb{width:100%;min-height:52px;font-size:17px;font-weight:700;border-radius:12px;border:2px dashed #2E8B57;background:transparent;color:#2E8B57}
 .concb.on{background:#2E8B57;color:#fff;border-style:solid}.concb small{font-weight:500;font-size:13px;opacity:.9}
 .okb{color:#2E8B57;font-weight:700}
@@ -202,7 +216,7 @@ label.f input,label.f select{min-height:44px;border-radius:10px;border:1px solid
     <div class="verse"><div class="vtxt"><small>Promessa da semana</small><q id="vt"></q><cite id="vr"></cite></div><a class="vlink" href="https://downloads.adventistas.org/pt/departamento/ministerio-jovem/" target="_blank" rel="noopener" aria-label="Materiais do Ministério Jovem (abre em nova aba)"><img class="vart" src="logo-reconectados.jpg" alt="Reconectados" width="555" height="280"></a></div>
   </div>
   <nav id="tabs">
-    <a href="#mes" data-g="periodo">Período</a><a href="#progresso">Progresso</a><a href="#lideres">Líderes</a><a href="#reuniao"><span class="lg">Próxima reunião</span><span class="sm">Reunião</span></a>
+    <a href="#mes" data-g="periodo">Agenda</a><a href="#progresso">Progresso</a><a href="#lideres">Líderes</a><a href="#reuniao"><span class="lg">Próxima reunião</span><span class="sm">Reunião</span></a>
   </nav>
 </header>
 <main>
@@ -210,6 +224,7 @@ label.f input,label.f select{min-height:44px;border-radius:10px;border:1px solid
   <div class="bar"><h2 id="ttl">Janeiro</h2><p class="swh" id="swh" aria-hidden="true">‹ arraste para o lado ›</p></div>
   <div class="chips" id="chips"></div>
   <div id="view"></div>
+  <p class="note" style="margin-bottom:0"><button class="linkb" id="helpBtn">Como usar o app</button></p>
   <p class="note"><span id="sync">Conectando…</span> · <button class="linkb" id="admBtn">Administrador</button><br>Versículos: Almeida (1911), domínio público, com ortografia atualizada.</p>
 </main>
 
@@ -268,7 +283,7 @@ const dt=s=>new Date(s+'T12:00:00');
 const nth=(m,wd,n)=>{let c=0;for(let d=1;d<=31;d++){const x=new Date(Y,m,d);if(x.getMonth()!==m)break;if(x.getDay()===wd&&++c===n)return d}};
 const last=(m,wd)=>{for(let d=31;d>0;d--){const x=new Date(Y,m,d);if(x.getMonth()===m&&x.getDay()===wd)return d}};
 const mk=(n,list)=>(list||DEF).map((x,i)=>({n:x,ok:i<n,r:''}));
-const norm=e=>{if(!Array.isArray(e.steps))e.steps=mk(0);if(!Array.isArray(e.visits))e.visits=[];e.benef=e.benef||'';if(!Array.isArray(e.leaders))e.leaders=e.leader?[e.leader]:[];delete e.leader;e.feito=!!e.feito;e.concl=!!e.concl;return e};
+const norm=e=>{if(!Array.isArray(e.steps))e.steps=mk(0);if(!Array.isArray(e.visits))e.visits=[];e.benef=e.benef||'';if(!Array.isArray(e.leaders))e.leaders=e.leader?[e.leader]:[];delete e.leader;e.feito=!!e.feito;e.concl=!!e.concl;e.obs=typeof e.obs==='string'?e.obs:'';return e};
 
 function seed(L){
   const a=[];let id=1;
@@ -303,7 +318,7 @@ const genId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 const canon=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(canon).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}';
 const SY=new Map();
 function docsNow(){const m=new Map();A.forEach(e=>m.set('act:'+e.id,['act',e]));R.notes.forEach(n=>m.set('note:'+n.id,['note',n]));MT.forEach(x=>m.set('meet:'+x.id,['meet',x]));
-  m.set('cfg:team',['cfg',{T,L}]);for(const k in FOTO)if(phOk(FOTO[k]))m.set('cfg:foto:'+k,['cfg',{img:FOTO[k]}]);m.set('cfg:missao',['cfg',B]);m.set('cfg:reuniao',['cfg',{date:R.date,time:R.time,local:R.local,pauta:R.pauta}]);return m}
+  m.set('cfg:team',['cfg',{T,L}]);for(const k in FOTO)if(phOk(FOTO[k]))m.set('cfg:foto:'+k,['cfg',{img:FOTO[k]}]);for(const k of [...A.map(e=>String(e.id)),...MT.map(x=>'m'+x.id)]){const a=EVF[k];if(Array.isArray(a))a.slice(0,3).forEach((u,i)=>{if(u!==undefined)m.set('evf:'+k+':'+i,['note',{a:k,i,img:phOk(u)?u:null}])})}m.set('cfg:missao',['cfg',B]);m.set('cfg:reuniao',['cfg',{date:R.date,time:R.time,local:R.local,pauta:R.pauta}]);return m}
 const guestOk=(id,kind)=>kind!=='cfg'||id==='cfg:missao'||id==='cfg:reuniao';
 function setSync(t,bad){const el=document.getElementById('sync');if(el){el.textContent=t;el.style.color=bad?'#a3261a':''}}
 let pushT=0,pushing=false,again=false;
@@ -324,20 +339,29 @@ function ingest(rows,full,initial){
   if(full){const ids=new Set(rows.map(r=>r.id));for(const id of [...m.keys()])if(!pending.has(id)&&!ids.has(id)&&!(id.startsWith('cfg:')&&!id.startsWith('cfg:foto:')))m.delete(id);for(const id of [...SY.keys()])if(!ids.has(id))SY.delete(id)}
   for(const r of rows){if(r._deleted){if(!pending.has(r.id))m.delete(r.id);SY.delete(r.id);continue}
     SY.set(r.id,canon(r.data));if(!pending.has(r.id))m.set(r.id,[r.kind,r.data])}
-  const old=new Map(A.map(e=>[e.id,e]));const nA=[],nN=[],nM=[],nF={};
+  const old=new Map(A.map(e=>[e.id,e]));const nA=[],nN=[],nM=[],nF={},nE={};
   for(const [id,[k,d]] of m){
-    if(k==='act'){const o=old.get(d.id);if(o&&o!==d){for(const key of Object.keys(o))delete o[key];Object.assign(o,JSON.parse(JSON.stringify(d)));nA.push(norm(o))}else nA.push(norm(o||JSON.parse(JSON.stringify(d))))}
+    if(id.startsWith('evf:')){if(d&&d.a!=null&&d.i>=0&&d.i<3){(nE[d.a]=nE[d.a]||[])[d.i]=phOk(d.img)?d.img:null}}
+    else if(k==='act'){const o=old.get(d.id);if(o&&o!==d){for(const key of Object.keys(o))delete o[key];Object.assign(o,JSON.parse(JSON.stringify(d)));nA.push(norm(o))}else nA.push(norm(o||JSON.parse(JSON.stringify(d))))}
     else if(k==='note')nN.push(d);else if(k==='meet')nM.push(d);
     else if(id.startsWith('cfg:foto:')){if(d&&phOk(d.img))nF[id.slice(9)]=d.img}
     else if(id==='cfg:team'){if(Array.isArray(d.T))T=d.T;if(Array.isArray(d.L))L=d.L}
     else if(id==='cfg:missao')B=d&&typeof d==='object'?d:{};
     else if(id==='cfg:reuniao'&&d)Object.assign(R,{date:d.date||'',time:d.time||'',local:d.local||'',pauta:d.pauta||''})}
-  A=nA;R.notes=nN;MT=nM;FOTO=nF;saveFoto();try{localStorage.setItem(KEY,JSON.stringify({A,L,T,R,B,MT}))}catch(e){}
+  A=nA;R.notes=nN;MT=nM;FOTO=nF;saveFoto();for(const k in nE){const a=nE[k];for(let i=0;i<a.length;i++)if(a[i]===undefined)a[i]=null}EVF=nE;saveEvf();try{localStorage.setItem(KEY,JSON.stringify({A,L,T,R,B,MT}))}catch(e){}
 }
 function softRender(){const dl=document.getElementById('dlg'),ae=document.activeElement;
   if((dl&&dl.open)||(ae&&ae.closest&&ae.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){DIRTY=true;return}DIRTY=false;render()}
-async function cloudLoad(initial){const {data,error}=await sb.from('docs').select('id,kind,data');if(error){setSync('Sem conexão com o servidor. Mostrando a última cópia deste aparelho.',true);return false}
-  ingest(data,true,initial);setSync('Tudo salvo e compartilhado com o grupo');return true}
+const EVTS=new Map();
+async function cloudLoad(initial){const fail=()=>{setSync('Sem conexão com o servidor. Mostrando a última cópia deste aparelho.',true);return false};
+  try{
+  const [r1,r2]=await Promise.all([sb.from('docs').select('id,kind,data').not('id','like','evf:%'),sb.from('docs').select('id,updated_at').like('id','evf:%')]);
+  if(r1.error||r2.error)return fail();
+  const local=docsNow(),rows=r1.data.slice(),need=[];
+  for(const r of r2.data){const l=local.get(r.id);if(EVTS.get(r.id)===r.updated_at&&l)rows.push({id:r.id,kind:'note',data:l[1]});else need.push(r)}
+  for(let i=0;i<need.length;i+=10){const ch=need.slice(i,i+10);const r3=await sb.from('docs').select('id,kind,data').in('id',ch.map(r=>r.id));if(r3.error)return fail();rows.push(...r3.data);ch.forEach(r=>EVTS.set(r.id,r.updated_at))}
+  ingest(rows,true,initial);
+  }catch(e){return fail()}setSync('Tudo salvo e compartilhado com o grupo');return true}
 
 const covers=(e,ds)=>e.date===ds||(!!e.end&&e.date<=ds&&ds<=e.end);
 const STEPCATS=['pg','culto','por','sab','evt'];
@@ -412,7 +436,7 @@ function progress(){
   const pend=ev.filter(e=>!e.concl),low=pend.filter(lateOf).length;
   return `<div class="kpis"><div class="kpi big"><strong>${avg(ev)}%</strong><span>das atividades do ano concluídas</span><div class="meter" style="margin-top:10px;background:rgba(255,255,255,.2)"><i style="width:${avg(ev)}%;background:var(--sun)"></i></div></div><div class="kpi"><strong>${ev.length}</strong><span>atividades em 2027</span></div><div class="kpi"><strong>${done}</strong><span>concluídas</span></div><div class="kpi"><strong>${going}</strong><span>pendentes</span></div><div class="kpi"><strong>${visitas}</strong><span>visitas realizadas</span></div><div class="kpi"><strong style="color:#d8452b">${low}</strong><span>atrasadas (data passou)</span></div></div>
   <section class="panel"><h3>Líderes na Missão</h3><p>Toque na carinha do casal que está na missão.</p><div class="crowns">${L.map((l,i)=>`<div class="crow"><button class="crown${B[l]?' on':''}" data-crown="${i}" aria-pressed="${!!B[l]}" aria-label="${esc(l)} na missão">${B[l]?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#F5C210" stroke="#3A2A2A" stroke-width="1.2"/><circle cx="6.8" cy="14" r="1.8" fill="#F28C6B" opacity=".75"/><circle cx="17.2" cy="14" r="1.8" fill="#F28C6B" opacity=".75"/><circle cx="8.6" cy="9.6" r="1.4" fill="#3A2A2A"/><circle cx="15.4" cy="9.6" r="1.4" fill="#3A2A2A"/><path d="M7.4 13.6c1.6 3.6 7.6 3.6 9.2 0z" fill="#3A2A2A"/><path d="M9.6 15.5c1.4.9 3.4.9 4.8 0" fill="none" stroke="#E2553B" stroke-width="1.3" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#9a918b" stroke-width="1.6"/><circle cx="8.6" cy="10" r="1.2" fill="#9a918b"/><circle cx="15.4" cy="10" r="1.2" fill="#9a918b"/><path d="M8 17c1.2-2.2 6.8-2.2 8 0" fill="none" stroke="#9a918b" stroke-width="1.6" stroke-linecap="round"/></svg>'}</button><span><b>${esc(l)}</b><br><small>${B[l]?'Na missão':'Sem marcação'}</small></span></div>`).join('')}</div></section>
-  <section class="att"><h3>Tarefas que merecem atenção</h3><p>Atividades ainda não concluídas, da mais próxima para a mais distante. Recebem alerta as que já passaram da data ou acontecem nos próximos 7 dias. A evolução conta só as atividades marcadas como concluídas.</p><div class="list" style="margin-top:0">${pend.length?pend.map(e=>itemHTML(e,1,1)).join(''):`<p class="empty">${ev.length?'Tudo concluído. Nenhuma tarefa pendente.':'Nenhuma atividade cadastrada ainda. Toque em uma data no calendário (aba Período › Mês) para começar.'}</p>`}</div></section>
+  <section class="att"><h3>Tarefas que merecem atenção</h3><p>Atividades ainda não concluídas, da mais próxima para a mais distante. Recebem alerta as que já passaram da data ou acontecem nos próximos 7 dias. A evolução conta só as atividades marcadas como concluídas.</p><div class="list" style="margin-top:0">${pend.length?pend.map(e=>itemHTML(e,1,1)).join(''):`<p class="empty">${ev.length?'Tudo concluído. Nenhuma tarefa pendente.':'Nenhuma atividade cadastrada ainda. Toque em uma data no calendário (aba Agenda › Mês) para começar.'}</p>`}</div></section>
   <div class="cols"><div><h3>Por mês</h3><div class="rows">${byM.join('')}</div></div><div><h3>Por tipo</h3><div class="rows">${byC.join('')}</div></div></div>`;
 }
 let editT=null,editPh={};
@@ -420,6 +444,37 @@ let FOTO={};try{FOTO=JSON.parse(localStorage.getItem('ebzFotos'))||{}}catch(e){F
 const saveFoto=()=>{try{localStorage.setItem('ebzFotos',JSON.stringify(FOTO))}catch(e){}};
 const fk=n=>keepStrip(String(n||'')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const phOk=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u);
+const APP_URL='https://mj-ebenezer.github.io/';
+let EVF={};try{EVF=JSON.parse(localStorage.getItem('ebzEvFotos'))||{}}catch(e){EVF={}}
+const saveEvf=()=>{try{localStorage.setItem('ebzEvFotos',JSON.stringify(EVF))}catch(e){}};
+const evList=id=>(EVF[id]||[]).filter(phOk);
+async function fotoEv(file){let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)})}
+  const k=Math.min(1,960/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bmp,0,0,w,h);return c.toDataURL('image/jpeg',0.68)}
+const dataLbl=e=>{const d=dt(e.date);let t=`${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`;if(e.end){const f=dt(e.end);t+=` a ${DL[f.getDay()]}, ${f.getDate()} de ${MES[f.getMonth()]}`}return t+' de '+Y};
+const okv=v=>v&&!/^a definir$/i.test(v);
+function waText(e){const L=[`*📌 ${e.t}*`,`📅 ${cap(dataLbl(e))}`];if(okv(e.local))L.push(`📍 ${e.local}`);if(okv(e.resp))L.push(`👤 Responsável: ${e.resp}`);
+  if(STEPCATS.includes(e.cat)&&e.steps.length){L.push('','*Etapas e responsáveis*');e.steps.forEach((x,i)=>L.push(`${i+1}. ${x.n} — ${x.r?x.r:'_a definir_'}`))}
+  if(e.cat==='vis'&&e.visits.length){L.push('','*Visitas*');e.visits.forEach((v,i)=>L.push(`${i+1}. ${v.n||'_a definir_'}`))}
+  if(e.cat==='acao')L.push('',`🤝 Família beneficiada: ${e.benef||'_a definir_'}`);
+  if(e.obs&&e.obs.trim())L.push('','*📝 Anotações*',e.obs.trim());
+  if(e.concl)L.push('','✅ Atividade concluída');
+  L.push('','_Ministério Ebenézer · Agenda JA 2027_');return L.join('\n')}
+async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';dlg.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e2){return false}}}
+const WAI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>';
+function boasVindas(){
+  const st0=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  dlg.onclick=null;dlg.onchange=null;
+  dlg.innerHTML=`<div class="dh" style="background:var(--navy)"><h2>Bem-vindo à Agenda JA 2027</h2><p>Ministério Ebenézer · veja como usar em 1 minuto</p></div><div class="db wel"><ol>
+<li><span class="ic">📅</span><span><b>Agenda</b>Veja o mês, o trimestre, o semestre ou o ano. Arraste para o lado para trocar de mês. Toque em uma data para ver a atividade ou adicionar uma nova.</span></li>
+<li><span class="ic">✅</span><span><b>Em cada atividade</b>Preencha as etapas, os responsáveis e as anotações. Depois do evento, toque em "Atividade Concluída?" e coloque as fotos do dia.</span></li>
+<li><span class="ic">📲</span><span><b>Compartilhe no WhatsApp</b>Mande a atividade para o grupo como mensagem já formatada, com as etapas e os responsáveis.</span></li>
+<li><span class="ic">📈</span><span><b>Progresso</b>Veja o que está pendente, o que merece atenção e marque os Líderes na Missão.</span></li>
+<li><span class="ic">👥</span><span><b>Líderes e Reunião</b>Conheça a liderança, veja a próxima reunião e as anotações do grupo.</span></li></ol>
+${!st0&&!window.claude?`<p class="tip"><b>Dica:</b> coloque o app na tela inicial. No iPhone: botão Compartilhar › Adicionar à Tela de Início. No Android: menu ⋮ › Adicionar à tela inicial.</p>`:''}
+<p class="s" style="margin:0">Tudo o que você preencher aparece para o grupo na hora.</p><div class="acts"><button class="pri" id="wok">Começar</button></div></div>`;
+  $('wok').onclick=()=>dlg.close();try{localStorage.setItem('ebzWelcome','1')}catch(e){}
+  dlg.showModal();$('wok').focus()}
 async function fotoURL(file){let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)})}
   const w=bmp.width,h=bmp.height,cw=Math.min(w,h*0.75),ch=cw/0.75,sx=(w-cw)/2,sy=Math.max(0,(h-ch)*0.25);
   const c=document.createElement('canvas');c.width=300;c.height=400;const x=c.getContext('2d');x.drawImage(bmp,sx,sy,cw,ch,0,0,300,400);return c.toDataURL('image/jpeg',0.78)}
@@ -492,11 +547,7 @@ function reuniao(){
   <div class="grid2"><label class="f">Data<input type="date" data-r="date" value="${esc(R.date)}"></label><label class="f">Horário<input type="time" data-r="time" value="${esc(R.time)}"></label><label class="f">Local<input data-r="local" value="${esc(R.local)}" maxlength="80" placeholder="Ex.: Sala JA"></label></div>
   <label class="f">Pauta<textarea class="ta" data-r="pauta" maxlength="2000" placeholder="Assuntos a tratar">${esc(R.pauta)}</textarea></label>
   <div class="row2"><button class="pri" data-act="agendar">Agendar</button><span class="s" id="agmsg" role="status">${esc(AGMSG)}</span></div>
-  ${MT.length?`<p class="lbl">Reuniões agendadas</p>${MT.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`<div class="note-i"><div><small>${esc(fmtD(m.date))}${m.time?' às '+esc(m.time):''}</small><p>${esc(m.local||'Local a definir')}${m.pauta?' · '+esc(m.pauta.slice(0,80))+(m.pauta.length>80?'…':''):''}</p></div>${ADMIN?`<button class="rm" data-mx="${m.id}" aria-label="Remover reunião do calendário">×</button>`:''}</div>`).join('')}`:''}</section>
-  <section class="panel"><h3>Anotações importantes</h3><p id="nthint">Digite a anotação${DICT?' ou toque em Falar para ditar':'. No celular, você pode usar o microfone do teclado para ditar'}.</p>
-  <label class="f" style="max-width:260px">Data da anotação<input type="date" id="ntd" min="2027-01-01" max="2027-12-31" value="${esc(NTD||R.date||'')}"></label><textarea class="ta" id="nt" maxlength="3000" placeholder="Escreva aqui…"></textarea><p class="part" id="ntpart" aria-live="polite"></p>
-  <div class="row2">${DICT?'<button id="mic" data-act="mic">Falar</button>':''}<button class="pri" data-act="addN">Salvar anotação</button><span class="s" id="ntmsg" role="status"></span></div>
-  <div class="list" style="margin-top:4px">${notes.length?notes.map(n=>`<div class="note-i"><div><small>${n.date?'<b>'+esc(fmtD(n.date))+'</b> · ':''}registrada em ${esc(n.when)}</small><p>${esc(n.txt)}</p></div>${ADMIN?`<button class="rm" data-nd="${n.id}" aria-label="Apagar anotação">×</button>`:''}</div>`).join(''):'<p class="s">Nenhuma anotação ainda.</p>'}</div></section>
+  ${MT.length?`<p class="lbl">Reuniões agendadas</p>${MT.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`<div class="note-i"><div><small>${esc(fmtD(m.date))}${m.time?' às '+esc(m.time):''}</small><p>${esc(m.local||'Local a definir')}${m.pauta?' · '+esc(m.pauta.slice(0,80))+(m.pauta.length>80?'…':''):''}</p><div class="mph" data-mid="${m.id}" style="margin-top:8px">${mtPh(m.id)}</div></div>${ADMIN?`<button class="rm" data-mx="${m.id}" aria-label="Remover reunião do calendário">×</button>`:''}</div>`).join('')}`:''}</section>
   <section class="panel"><h3>Anexar documento</h3><p>Anexe uma foto ou um PDF de cronograma, quadro ou papel com as datas. O app lê as atividades e mostra uma lista para você conferir antes de adicionar ao calendário.</p>
   ${DOC_OK()?`<div class="row2"><button class="pri" data-act="cam">Tirar foto</button><input type="file" id="cam" accept="image/*" capture="environment" hidden><label class="btnlike">Anexar foto ou PDF<input type="file" id="gal" accept="image/*,application/pdf,.pdf" hidden></label></div><p class="s" id="camhint">${SAMPLE?'Se a câmera não abrir, o app do Claude neste aparelho não libera a câmera. Nesse caso, fotografe com a câmera do celular e use Anexar foto ou PDF.':'A leitura acontece no próprio aparelho. Funciona melhor com texto nítido, como "13/02 – Te Vejo Na Sexta" ou "5 a 9 de fevereiro – Retiro".'}</p>`:'<p class="s">Disponível ao abrir o app pelo Claude, com permissão para o Claude ler imagens.</p>'}
   <p class="s" id="fstat" role="status">${esc(PHmsg)}</p><div id="fres">${PHsrc==='doc'?phHTML():''}</div></section>
@@ -674,6 +725,7 @@ class PDF{
   constructor(){this.W=595.28;this.H=841.89;this.pages=[];this.imgs=[];this.add()}
   image(jpg,pw,ph,x,y,w,h){let im=this.imgs.find(i=>i.jpg===jpg);if(!im){im={jpg,pw,ph,n:'Im'+(this.imgs.length+1)};this.imgs.push(im)}this.o.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.H-y-h).toFixed(2)} cm /${im.n} Do Q`)}
   add(){this.o=[];this.pages.push(this.o)}
+  imageCover(jpg,pw,ph,x,y,w,h){const k=Math.max(w/pw,h/ph),iw=pw*k,ih=ph*k;this.o.push(`q ${x.toFixed(2)} ${(this.H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re W n`);this.image(jpg,pw,ph,x+(w-iw)/2,y+(h-ih)/2,iw,ih);this.o.push('Q')}
   tw(t,sz,b){const w=FW[b?'Helvetica-Bold':'Helvetica'];let n=0;for(const ch of enc(t)){const c=ch.charCodeAt(0);n+=w[c-32]||556}return n*sz/1000}
   rect(x,y,w,h,col,r){this.o.push(hex(col)+' rg');if(!r){this.o.push(`${x.toFixed(2)} ${(this.H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);return}
     const k=r*0.5523,X=x,Y=this.H-y-h,f=v=>v.toFixed(2);
@@ -717,6 +769,7 @@ function detail(e){
   if(e.cat==='acao')return e.benef?'Beneficiada: '+e.benef:'Beneficiada a definir';
   if(e.cat==='est')return e.leaders.length?(e.leaders.length>1?'Líderes: ':'Líder: ')+e.leaders.join(', '):'Líder a definir';
   return e.local}
+
 const M=40,BOT=800;
 function head(p,kicker,title,sub,big,bigLbl,logo){
   const w=p.W-2*M,rw=big!=null?130:0;let x=M;
@@ -768,11 +821,9 @@ function relatorio(q){
     const a=avg(l);p.circle(x+5,y+11,3.5,v.c);p.text(v.n,x+14,y+14,10);p.text(extra,x+w-170,y+14,9.5,{a:'r'});
     p.rect(x+w-150,y+8,110,7,'#e3e8ef',3.5);if(a)p.rect(x+w-150,y+8,Math.max(7,110*a/100),7,'#1E7FE0',3.5);p.text(a+'%',x+w,y+14,9.5,{a:'r'});
     p.line(x,y+22,x+w,y+22,'#e3e8ef');y+=22});
-  y+=22;p.text('Líderes na Missão',x,y,13,{b:1,c:'#3A2A2A'});y+=8;
-  L.forEach(l=>{const on=!!B[l];p.face(x,y+2,17,on);p.text(l,x+24,y+15,10,{b:on});p.text(on?'Na missão':'Sem marcação',x+w,y+15,9.5,{a:'r',c:on?'#111418':'#6b7280'});p.line(x,y+23,x+w,y+23,'#e3e8ef');y+=24});
   y+=22;p.text('Agenda do trimestre',x,y,13,{b:1,c:'#3A2A2A'});y+=12;
   const cols=[{t:'Data',x:0,w:62},{t:'Atividade',x:66,w:160},{t:'Detalhes',x:230,w:215},{t:'Situação',x:449,w:w-449-12,a:'r'}];
-  monthTable(p,y,cols,e=>{const pr=prog(e),d=dt(e.date);return[{t:ddmm(e),b:1,sub:DL[d.getDay()]+(e.end?' a '+DL[dt(e.end).getDay()]:''),wrap:1},{t:e.t,wrap:1,dot:CATS[e.cat].c},{t:detail(e),wrap:1,sz:8.5,c:'#4b5563'},{t:e.concl?'Concluída':'Pendente',b:1,c:e.concl?'#2E8B57':lateOf(e)?'#a3261a':'#6b7280',warn:lateOf(e)}]},ev,ms);
+  y=monthTable(p,y,cols,e=>{const pr=prog(e),d=dt(e.date);return[{t:ddmm(e),b:1,sub:DL[d.getDay()]+(e.end?' a '+DL[dt(e.end).getDay()]:''),wrap:1},{t:e.t,wrap:1,dot:CATS[e.cat].c},{t:detail(e),wrap:1,sz:8.5,c:'#4b5563'},{t:e.concl?'Concluída':'Pendente',b:1,c:e.concl?'#2E8B57':lateOf(e)?'#a3261a':'#6b7280',warn:lateOf(e)}]},ev,ms);
   foot(p,'Agenda JA 2027 · Ministério Ebenézer','triângulo vermelho: data passou sem conclusão');
   return p.bytes()}
 function cronograma(q){
@@ -836,20 +887,34 @@ function bodyHTML(e){
   if(e.cat==='est')return `<p class="lbl">Quais casais estão dando o estudo bíblico?</p>${L.map((l,i)=>`<label class="step"><input type="checkbox" data-ld="${i}" ${e.leaders.includes(l)?'checked':''}> ${esc(l)}</label>`).join('')}<p class="lbl">Situação</p><label class="step"><input type="checkbox" id="ft" ${e.feito?'checked':''}> Estudo realizado</label>`;
   return '';
 }
+function mtPh(id){const k='m'+id,ph=EVF[k]||[],n=ph.filter(phOk).length;
+  return `<div class="evf">${ph.map((u,i)=>phOk(u)?`<div class="evt"><button class="evz" data-mz="${id}:${i}" aria-label="Ampliar foto ${i+1} da reunião"><img src="${u}" alt="Foto ${i+1} da reunião"></button><button data-mpx="${id}:${i}" aria-label="Remover foto ${i+1} da reunião">×</button></div>`:'').join('')}${n<3?`<label class="evadd">+ Foto da reunião<input type="file" accept="image/*" data-mp="${id}" hidden></label>`:''}</div><p class="calmsg" data-mmsg="${id}"></p>`}
+function mtPhUpd(id){document.querySelectorAll(`.mph[data-mid="${id}"]`).forEach(el=>el.innerHTML=mtPh(id))}
+document.addEventListener('click',ev=>{const z=ev.target.closest('[data-mz]');if(z){const [id,i]=z.dataset.mz.split(':');const u=(EVF['m'+id]||[])[+i];if(phOk(u))zoom(u);return}
+  const x=ev.target.closest('[data-mpx]');if(x){const [id,i]=x.dataset.mpx.split(':');const a=EVF['m'+id]||[];a[+i]=null;EVF['m'+id]=a;saveEvf();save();mtPhUpd(id)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.mp!=null){const id=t.dataset.mp,f=t.files&&t.files[0];t.value='';if(!f)return;const msg=document.querySelector(`[data-mmsg="${id}"]`);if(msg)msg.textContent='Preparando a foto…';
+  fotoEv(f).then(u=>{const k='m'+id,a=(EVF[k]||[]).slice(0,3);let i=a.findIndex(x=>!phOk(x));if(i<0)i=a.length;if(i>2)return;a[i]=u;EVF[k]=a;saveEvf();save();mtPhUpd(id)}).catch(()=>{if(msg)msg.textContent='Não consegui abrir essa foto. Tente outra.'})}});
+function zoom(u){const z=document.createElement('div');z.className='zm';z.innerHTML=`<img src="${u}" alt="Foto do evento ampliada"><button aria-label="Fechar foto">×</button>`;z.onclick=ev=>{ev.stopPropagation();z.remove()};(dlg.open?dlg:document.body).appendChild(z);z.querySelector('button').focus()}
+function evHTML(e){const ph=EVF[e.id]||[],n=ph.filter(phOk).length;
+  return `<p class="lbl">Fotos do evento</p><div class="evf">${ph.map((u,i)=>phOk(u)?`<div class="evt"><button class="evz" data-evz="${i}" aria-label="Ampliar foto ${i+1}"><img src="${u}" alt="Foto ${i+1} do evento"></button><button data-evx="${i}" aria-label="Remover foto ${i+1}">×</button></div>`:'').join('')}${n<3?`<label class="evadd">+ Adicionar foto<input type="file" accept="image/*" id="evin" hidden></label>`:''}</div><p class="s" style="margin:0">Até 3 fotos. Elas ficam guardadas nesta atividade. Toque numa foto para ampliar.</p><p class="calmsg" id="evmsg"></p>`}
 function open(id){
   const e=A.find(x=>x.id===+id);if(!e)return;const c=CATS[e.cat],d=dt(e.date);
   const upd=()=>{save();const m=dlg.querySelector('.meter i');if(m)m.style.width=prep(e)+'%';render()};
   const draw=()=>{
-    dlg.innerHTML=`<div class="dh" style="background:${c.c}"><h2>${esc(e.t)}</h2><p>${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} · ${c.n}</p></div><div class="db"><div class="s">Local: ${esc(e.local)}<br>Responsável: ${esc(e.resp)}</div><div class="meter" title="Preparação"><i style="width:${prep(e)}%"></i></div>${bodyHTML(e)}<button class="concb${e.concl?' on':''}" id="conc" aria-pressed="${e.concl}">${e.concl?'✓ Atividade concluída <small>(toque para desfazer)</small>':'Atividade Concluída?'}</button><div class="acts">${ADMIN?'<button class="del" id="del">Excluir atividade</button>':''}<button class="pri" id="ok">Fechar</button></div></div>`;
+    dlg.innerHTML=`<div class="dh" style="background:${c.c}"><h2>${esc(e.t)}</h2><p>${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} · ${c.n}</p></div><div class="db"><div class="s">Local: ${esc(e.local)}<br>Responsável: ${esc(e.resp)}</div><div class="meter" title="Preparação"><i style="width:${prep(e)}%"></i></div>${bodyHTML(e)}<div class="shr"><p>Enviar para o grupo</p><div class="shb"><a class="wa" id="wab" href="https://wa.me/?text=${encodeURIComponent(waText(e))}" target="_blank" rel="noopener">${WAI} Compartilhar no WhatsApp</a><button class="calb" id="cpy" style="grid-column:1/-1">Copiar texto para colar no grupo</button></div><p class="calmsg" id="calmsg">Vai como mensagem digitada, com as etapas e os responsáveis.</p></div><label class="f">Anotações<textarea class="ta" id="obs" maxlength="3000" placeholder="Registre aqui o que for importante sobre esta atividade">${esc(e.obs)}</textarea></label><button class="concb${e.concl?' on':''}" id="conc" aria-pressed="${e.concl}">${e.concl?'✓ Atividade concluída <small>(toque para desfazer)</small>':'Atividade Concluída?'}</button>${e.concl?evHTML(e):''}<div class="acts">${ADMIN?'<button class="del" id="del">Excluir atividade</button>':''}<button class="pri" id="ok">Fechar</button></div></div>`;
     $('ok').onclick=()=>dlg.close();
+    $('wab').onclick=()=>{$('wab').href='https://wa.me/?text='+encodeURIComponent(waText(e))};
+    $('cpy').onclick=async()=>{$('calmsg').textContent=await copiar(waText(e))?'Texto copiado. Abra o grupo no WhatsApp e cole na conversa.':'Não consegui copiar aqui. Use o botão verde do WhatsApp.'};
     $('conc').onclick=()=>{e.concl=!e.concl;if(e.concl)aplausos();upd();draw();if(e.concl)confete($('conc'))};
     const addStep=n=>{n=n.trim();if(!n)return;e.steps.push({n,ok:false,r:''});upd();draw()};
     if($('nsb')){$('nsb').onclick=()=>addStep($('ns').value);$('ns').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();addStep($('ns').value)}}}
-    if($('del'))$('del').onclick=()=>{if($('del').dataset.sure){A=A.filter(x=>x!==e);save();dlg.close();render()}else{$('del').dataset.sure=1;$('del').textContent='Confirmar exclusão'}};
+    if($('del'))$('del').onclick=()=>{if($('del').dataset.sure){A=A.filter(x=>x!==e);delete EVF[e.id];saveEvf();save();dlg.close();render()}else{$('del').dataset.sure=1;$('del').textContent='Confirmar exclusão'}};
   };
   dlg.onclick=ev=>{const t=ev.target.closest('button');if(!t)return;
     if(t.dataset.r!=null){e.steps.splice(+t.dataset.r,1);upd();draw()}
     else if(t.dataset.up!=null||t.dataset.dn!=null){const i=+(t.dataset.up??t.dataset.dn),j=t.dataset.up!=null?i-1:i+1;if(j<0||j>=e.steps.length)return;[e.steps[i],e.steps[j]]=[e.steps[j],e.steps[i]];save();render();draw();const nb=dlg.querySelector(`[data-${t.dataset.up!=null?'up':'dn'}="${j}"]`);if(nb&&!nb.disabled)nb.focus()}
+    else if(t.dataset.evz!=null){const u=(EVF[e.id]||[])[+t.dataset.evz];if(phOk(u))zoom(u)}
+    else if(t.dataset.evx!=null){const a=EVF[e.id]||[];a[+t.dataset.evx]=null;EVF[e.id]=a;saveEvf();save();draw()}
     else if(t.dataset.s){e.steps.push({n:t.dataset.s,ok:false,r:''});upd();draw()}
 };
   dlg.onchange=ev=>{const t=ev.target,ds=t.dataset;
@@ -859,6 +924,9 @@ function open(id){
     else if(ds.vi!=null){e.visits[+ds.vi].ok=t.checked;upd()}
     else if(ds.v!=null){e.visits[+ds.v].n=t.value.trim();upd()}
     else if(t.id==='bf'){e.benef=t.value.trim();upd()}
+    else if(t.id==='obs'){e.obs=t.value.trim();save()}
+    else if(t.id==='evin'){const f=t.files&&t.files[0];t.value='';if(!f)return;$('evmsg').textContent='Preparando a foto…';
+      fotoEv(f).then(u=>{const a=(EVF[e.id]||[]).slice(0,3);let i=a.findIndex(x=>!phOk(x));if(i<0)i=a.length;if(i>2)return;a[i]=u;EVF[e.id]=a;saveEvf();save();draw()}).catch(()=>{$('evmsg').textContent='Não consegui abrir essa foto. Tente outra.'})}
     else if(ds.ld!=null){const l=L[+ds.ld];e.leaders=e.leaders.filter(x=>x!==l);if(t.checked)e.leaders.push(l);e.leaders.sort((a,b)=>L.indexOf(a)-L.indexOf(b));upd()}
     else if(t.id==='ft'){e.feito=t.checked;upd()}};
   draw();dlg.showModal();
@@ -896,7 +964,7 @@ $('view').onclick=e=>{
   const tpx=e.target.closest('[data-tpx]');if(tpx&&editT){editPh[+tpx.dataset.tpx]=null;return render()}
   const tmv=e.target.closest('[data-tu],[data-td]');if(tmv&&editT){const i=+(tmv.dataset.tu??tmv.dataset.td),j=tmv.dataset.tu!=null?i-1:i+1;if(j<0||j>=editT.length)return;[editT[i],editT[j]]=[editT[j],editT[i]];const a=editPh[i],b=editPh[j];delete editPh[i];delete editPh[j];if(b!==undefined)editPh[i]=b;if(a!==undefined)editPh[j]=a;return render()}
   const tx=e.target.closest('[data-tx]');if(tx&&editT){const i=+tx.dataset.tx;editT.splice(i,1);const np={};Object.keys(editPh).forEach(k=>{k=+k;if(k<i)np[k]=editPh[k];else if(k>i)np[k-1]=editPh[k]});editPh=np;return render()}
-  const mx=e.target.closest('[data-mx]');if(mx){if(mx.dataset.sure){MT=MT.filter(m=>String(m.id)!==mx.dataset.mx);AGMSG='';save();render()}else{mx.dataset.sure=1;mx.textContent='Remover?';mx.style.width='auto'}return}
+  const mx=e.target.closest('[data-mx]');if(mx){if(mx.dataset.sure){MT=MT.filter(m=>String(m.id)!==mx.dataset.mx);delete EVF['m'+mx.dataset.mx];saveEvf();AGMSG='';save();render()}else{mx.dataset.sure=1;mx.textContent='Remover?';mx.style.width='auto'}return}
   const cr=e.target.closest('[data-crown]');if(cr){const l=L[+cr.dataset.crown];if(B[l])delete B[l];else{B[l]=true;vitoria()}save();return render()}
   const nd=e.target.closest('[data-nd]');if(nd){if(nd.dataset.sure){R.notes=R.notes.filter(n=>String(n.id)!==nd.dataset.nd);save();render()}else{nd.dataset.sure=1;nd.textContent='Apagar?';nd.style.width='auto'}return}
   const b=e.target.closest('[data-id]');if(b)return open(b.dataset.id);
@@ -928,7 +996,7 @@ function dayClick(date){
   const evs=vis().filter(e=>covers(e,date)),ns=R.notes.filter(n=>n.date===date),mts=MT.filter(x=>x.date===date),d=dt(date),lbl=`${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`;
   if(evs.length===1&&!ns.length&&!mts.length)return open(evs[0].id);
   dlg.onchange=null;
-  const mtH=mts.map(x=>`<div class="dn" style="border-style:solid;border-color:#F5C210;background:#fff8dc;color:#231A1A"><small style="color:#6d625c">Reunião agendada</small><p><b>${x.time?esc(x.time)+' · ':''}${esc(x.local||'Local a definir')}</b>${x.pauta?'\n'+esc(x.pauta):''}</p></div>`).join('');
+  const mtH=mts.map(x=>`<div class="dn" style="border-style:solid;border-color:#F5C210;background:#fff8dc;color:#231A1A"><small style="color:#6d625c">Reunião agendada</small><p><b>${x.time?esc(x.time)+' · ':''}${esc(x.local||'Local a definir')}</b>${x.pauta?'\n'+esc(x.pauta):''}</p><p class="lbl" style="margin:8px 0 6px">Registro da reunião</p><div class="mph" data-mid="${x.id}">${mtPh(x.id)}</div></div>`).join('');
   const notesH=mtH+(ns.length?`<p class="lbl">Anotaç${ns.length>1?'ões':'ão'}</p>${ns.map(n=>`<div class="dn"><small>registrada em ${esc(n.when)}</small><p>${esc(n.txt)}</p></div>`).join('')}`:'');
   const xt=ns.length+mts.length;
   if(!evs.length){
@@ -967,13 +1035,15 @@ else{
     if(PIN){const {data}=await sb.rpc('admin_check',{pin:PIN});ADMIN=!!data;if(!data){PIN='';try{localStorage.removeItem('ebzPin')}catch(e){}}}
     admLabel();await cloudLoad(true);render();
     sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
-      if(p.eventType==='DELETE')ingest([{id:p.old.id,_deleted:true}]);else ingest([p.new]);softRender()}).subscribe();
+      if(p.eventType==='DELETE')ingest([{id:p.old.id,_deleted:true}]);else{if(p.new.id&&p.new.id.startsWith('evf:'))EVTS.set(p.new.id,p.new.updated_at);ingest([p.new])}softRender()}).subscribe();
     setInterval(()=>{if(!document.hidden)cloudLoad(false).then(ok=>{if(ok)softRender()})},30000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudLoad(false).then(ok=>{if(ok)softRender()})});
     dlg.addEventListener('close',()=>{if(DIRTY)setTimeout(softRender,50)});
     document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(DIRTY)softRender()},300));
   })();
 }
+$('helpBtn').onclick=boasVindas;
+{let seen=false;try{seen=!!localStorage.getItem('ebzWelcome')}catch(e){}if(!seen)setTimeout(boasVindas,400)}
 }
 </script>
 <script>
