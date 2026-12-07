@@ -60,8 +60,11 @@ header{color:#fff;background:radial-gradient(120% 140% at 15% 0%,#4a3530 0%,#2e2
 .lbl{font-size:14px;font-weight:600;margin:4px 0 -4px}
 .add{background:var(--navy);color:#fff;border:0;font-weight:600}
 .lead.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.ldr{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}
-.ldr h3{font-size:34px}
+.ldr{background:var(--card);border-radius:14px;padding:16px;display:grid;align-content:center;position:relative;overflow:hidden;min-height:132px}
+.ldr h3{font-size:34px}.ltx{position:relative;z-index:1;display:grid;gap:10px;align-content:center}.hasph .ltx{max-width:62%}.hasph h3{text-shadow:0 1px 6px var(--card)}
+.lph{position:absolute;top:0;right:0;bottom:0;width:60%;background:center 25%/cover no-repeat;opacity:.88;-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.25) 25%,rgba(0,0,0,.85) 60%,#000 100%);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.25) 25%,rgba(0,0,0,.85) 60%,#000 100%)}
+.phc{display:flex;flex-direction:column;align-items:center;gap:2px}.phb{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:12px;border:1px dashed var(--line);font-size:13px;font-weight:600;cursor:pointer;overflow:hidden;background:var(--bg)}.phb img{width:100%;height:100%;object-fit:cover}.phb:focus-within{outline:3px solid var(--sky)}
+.phx{min-height:24px;padding:0 4px;border:0;background:transparent;color:var(--mute);font-size:11px;text-decoration:underline}
 .ldr .fn{font-size:14px;font-weight:600;color:var(--navy);background:var(--sun);border-radius:99px;padding:3px 12px;justify-self:start}
 .step .mv{min-height:36px;width:36px;padding:0;font-size:16px;background:var(--bg)}
 .step .mv:disabled{opacity:.3;cursor:default}
@@ -100,8 +103,8 @@ textarea.ta{font:inherit;font-size:16px;min-height:96px;border-radius:10px;borde
 .fr{display:grid;grid-template-columns:auto 150px minmax(0,1.3fr) 160px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px;border-radius:10px;background:var(--bg)}
 .fr input,.fr select,.ted input{min-height:42px;border-radius:8px;border:1px solid var(--line);padding:0 8px;background:var(--card);color:var(--ink);width:100%}
 .fr input[type=checkbox]{width:22px;height:22px;min-height:0}
-.ted{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
-@media(max-width:700px){.fr{grid-template-columns:auto minmax(0,1fr)}.fr>*:nth-child(n+3){grid-column:2}.ted{grid-template-columns:minmax(0,1fr) auto}.ted>input:nth-child(2){grid-column:1}}
+.ted{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:center}
+@media(max-width:700px){.fr{grid-template-columns:auto minmax(0,1fr)}.fr>*:nth-child(n+3){grid-column:2}.ted{grid-template-columns:minmax(0,1fr) auto auto}.ted>input:nth-child(2){grid-column:1}.ted .phc{grid-row:1/3;grid-column:2}.ted .rm{grid-row:1/3;grid-column:3}}
 @media(max-width:520px){nav{gap:3px}nav a{padding:10px 11px;font-size:15px}.lg{display:none}.sm{display:inline!important}.subtabs a{flex:1 0 auto;padding:9px 10px;text-align:center}}
 .sm{display:none}
 .crowns{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
@@ -299,7 +302,7 @@ const genId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 const canon=o=>o===null||typeof o!=='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(canon).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}';
 const SY=new Map();
 function docsNow(){const m=new Map();A.forEach(e=>m.set('act:'+e.id,['act',e]));R.notes.forEach(n=>m.set('note:'+n.id,['note',n]));MT.forEach(x=>m.set('meet:'+x.id,['meet',x]));
-  m.set('cfg:team',['cfg',{T,L}]);m.set('cfg:missao',['cfg',B]);m.set('cfg:reuniao',['cfg',{date:R.date,time:R.time,local:R.local,pauta:R.pauta}]);return m}
+  m.set('cfg:team',['cfg',{T,L}]);for(const k in FOTO)if(phOk(FOTO[k]))m.set('cfg:foto:'+k,['cfg',{img:FOTO[k]}]);m.set('cfg:missao',['cfg',B]);m.set('cfg:reuniao',['cfg',{date:R.date,time:R.time,local:R.local,pauta:R.pauta}]);return m}
 const guestOk=(id,kind)=>kind!=='cfg'||id==='cfg:missao'||id==='cfg:reuniao';
 function setSync(t,bad){const el=document.getElementById('sync');if(el){el.textContent=t;el.style.color=bad?'#a3261a':''}}
 let pushT=0,pushing=false,again=false;
@@ -317,17 +320,18 @@ function ingest(rows,full,initial){
   const local=docsNow(),pending=new Set();
   if(!initial)for(const [id,[k,d]] of local)if(SY.get(id)!==canon(d)&&(k!=='cfg'||SY.has(id)||ADMIN))pending.add(id);
   const m=new Map(local);
-  if(full){const ids=new Set(rows.map(r=>r.id));for(const id of [...m.keys()])if(!pending.has(id)&&!ids.has(id)&&!id.startsWith('cfg:'))m.delete(id);for(const id of [...SY.keys()])if(!ids.has(id))SY.delete(id)}
+  if(full){const ids=new Set(rows.map(r=>r.id));for(const id of [...m.keys()])if(!pending.has(id)&&!ids.has(id)&&!(id.startsWith('cfg:')&&!id.startsWith('cfg:foto:')))m.delete(id);for(const id of [...SY.keys()])if(!ids.has(id))SY.delete(id)}
   for(const r of rows){if(r._deleted){if(!pending.has(r.id))m.delete(r.id);SY.delete(r.id);continue}
     SY.set(r.id,canon(r.data));if(!pending.has(r.id))m.set(r.id,[r.kind,r.data])}
-  const old=new Map(A.map(e=>[e.id,e]));const nA=[],nN=[],nM=[];
+  const old=new Map(A.map(e=>[e.id,e]));const nA=[],nN=[],nM=[],nF={};
   for(const [id,[k,d]] of m){
     if(k==='act'){const o=old.get(d.id);if(o&&o!==d){for(const key of Object.keys(o))delete o[key];Object.assign(o,JSON.parse(JSON.stringify(d)));nA.push(norm(o))}else nA.push(norm(o||JSON.parse(JSON.stringify(d))))}
     else if(k==='note')nN.push(d);else if(k==='meet')nM.push(d);
+    else if(id.startsWith('cfg:foto:')){if(d&&phOk(d.img))nF[id.slice(9)]=d.img}
     else if(id==='cfg:team'){if(Array.isArray(d.T))T=d.T;if(Array.isArray(d.L))L=d.L}
     else if(id==='cfg:missao')B=d&&typeof d==='object'?d:{};
     else if(id==='cfg:reuniao'&&d)Object.assign(R,{date:d.date||'',time:d.time||'',local:d.local||'',pauta:d.pauta||''})}
-  A=nA;R.notes=nN;MT=nM;try{localStorage.setItem(KEY,JSON.stringify({A,L,T,R,B,MT}))}catch(e){}
+  A=nA;R.notes=nN;MT=nM;FOTO=nF;saveFoto();try{localStorage.setItem(KEY,JSON.stringify({A,L,T,R,B,MT}))}catch(e){}
 }
 function softRender(){const dl=document.getElementById('dlg'),ae=document.activeElement;
   if((dl&&dl.open)||(ae&&ae.closest&&ae.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){DIRTY=true;return}DIRTY=false;render()}
@@ -410,10 +414,17 @@ function progress(){
   <section class="att"><h3>Tarefas que merecem atenção</h3><p>Atividades ainda não concluídas, da mais próxima para a mais distante. Recebem alerta as que já passaram da data ou acontecem nos próximos 7 dias. A evolução conta só as atividades marcadas como concluídas.</p><div class="list" style="margin-top:0">${pend.length?pend.map(e=>itemHTML(e,1,1)).join(''):`<p class="empty">${ev.length?'Tudo concluído. Nenhuma tarefa pendente.':'Nenhuma atividade cadastrada ainda. Toque em uma data no calendário (aba Período › Mês) para começar.'}</p>`}</div></section>
   <div class="cols"><div><h3>Por mês</h3><div class="rows">${byM.join('')}</div></div><div><h3>Por tipo</h3><div class="rows">${byC.join('')}</div></div></div>`;
 }
-let editT=null;
+let editT=null,editPh={};
+let FOTO={};try{FOTO=JSON.parse(localStorage.getItem('ebzFotos'))||{}}catch(e){FOTO={}}
+const saveFoto=()=>{try{localStorage.setItem('ebzFotos',JSON.stringify(FOTO))}catch(e){}};
+const fk=n=>keepStrip(String(n||'')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const phOk=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u);
+async function fotoURL(file){let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)})}
+  const w=bmp.width,h=bmp.height,cw=Math.min(w,h*0.75),ch=cw/0.75,sx=(w-cw)/2,sy=Math.max(0,(h-ch)*0.25);
+  const c=document.createElement('canvas');c.width=300;c.height=400;const x=c.getContext('2d');x.drawImage(bmp,sx,sy,cw,ch,0,0,300,400);return c.toDataURL('image/jpeg',0.78)}
 function leaders(){
-  if(!editT)return `<div class="row2" style="margin-bottom:16px">${ADMIN?'<button class="pri" data-act="editT">Editar nomes e funções</button>':''}</div><div class="ldrs">${T.map(([f,n])=>`<div class="ldr"><span class="fn">${esc(f)}</span><h3>${esc(n)}</h3></div>`).join('')}</div>`;
-  return `<div class="panel"><h3>Editar liderança</h3><p>Altere a função e o nome de cada pessoa. Use × para remover.</p>${editT.map(([f,n],i)=>`<div class="ted"><input data-tf="${i}" value="${esc(f)}" placeholder="Função" maxlength="40" aria-label="Função"><input data-tn="${i}" value="${esc(n)}" placeholder="Nome" maxlength="50" aria-label="Nome"><button class="rm" data-tx="${i}" aria-label="Remover">×</button></div>`).join('')}<div class="row2"><button data-act="addT">+ Adicionar pessoa</button></div><div class="acts"><button data-act="cancelT">Cancelar</button><button class="pri" data-act="saveT">Salvar</button></div></div>`;
+  if(!editT)return `<div class="row2" style="margin-bottom:16px">${ADMIN?'<button class="pri" data-act="editT">Editar nomes, funções e fotos</button>':''}</div><div class="ldrs">${T.map(([f,n])=>{const ph=FOTO[fk(n)];const ok=phOk(ph);return `<div class="ldr${ok?' hasph':''}">${ok?`<div class="lph" style="background-image:url('${ph}')" role="img" aria-label="Foto de ${esc(n)}"></div>`:''}<div class="ltx"><span class="fn">${esc(f)}</span><h3>${esc(n)}</h3></div></div>`}).join('')}</div>`;
+  return `<div class="panel"><h3>Editar liderança</h3><p>Altere a função e o nome de cada pessoa e toque em Foto para escolher uma foto do rosto. Use × para remover a pessoa.</p>${editT.map(([f,n,o],i)=>{const ph=editPh[i]!==undefined?editPh[i]:FOTO[fk(o)];const ok=phOk(ph);return `<div class="ted"><input data-tf="${i}" value="${esc(f)}" placeholder="Função" maxlength="40" aria-label="Função"><input data-tn="${i}" value="${esc(n)}" placeholder="Nome" maxlength="50" aria-label="Nome"><span class="phc"><label class="phb" title="Escolher foto">${ok?`<img src="${ph}" alt="">`:'Foto'}<input type="file" accept="image/*" data-tp="${i}" hidden></label>${ok?`<button class="phx" data-tpx="${i}" aria-label="Remover foto">remover foto</button>`:''}</span><button class="rm" data-tx="${i}" aria-label="Remover pessoa">×</button></div>`}).join('')}<div class="row2"><button data-act="addT">+ Adicionar pessoa</button></div><div class="acts"><button data-act="cancelT">Cancelar</button><button class="pri" data-act="saveT">Salvar</button></div></div>`;
 }
 function fmtD(iso){if(!iso)return '';const d=dt(iso);return `${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`}
 let PH=null,PHmsg='',NTD='',AGMSG='',PHsrc='doc',VMSG='',DT='nt';
@@ -866,10 +877,10 @@ $('view').onclick=e=>{
       $('ay').onclick=()=>{const m={id:ex?ex.id:Date.now(),date:R.date,time:R.time||'',local:R.local||'',pauta:R.pauta||''};if(ex)Object.assign(ex,m);else MT.push(m);save();
         AGMSG=`Reunião agendada: ${fmtD(R.date)}${R.time?' às '+R.time:''}. Ela já aparece no calendário.`;dlg.close();render()};
       dlg.showModal();$('ay').focus();return}
-    if(a==='editT'){editT=T.map(x=>x.slice());return render()}
-    if(a==='addT'){editT.push(['','']);render();const ins=document.querySelectorAll('[data-tf]');if(ins.length)ins[ins.length-1].focus();return}
-    if(a==='cancelT'){editT=null;return render()}
-    if(a==='saveT'){T=editT.map(([f,n])=>[f.trim(),n.trim()]).filter(([f,n])=>f||n);editT=null;save();return render()}
+    if(a==='editT'){editT=T.map(x=>[x[0],x[1],x[1]]);editPh={};return render()}
+    if(a==='addT'){editT.push(['','','']);render();const ins=document.querySelectorAll('[data-tf]');if(ins.length)ins[ins.length-1].focus();return}
+    if(a==='cancelT'){editT=null;editPh={};return render()}
+    if(a==='saveT'){const nF={};editT.forEach(([f,n,o],i)=>{const ph=editPh[i]!==undefined?editPh[i]:FOTO[fk(o)];if(phOk(ph)&&(f.trim()||n.trim()))nF[fk(n.trim())]=ph});T=editT.map(([f,n])=>[f.trim(),n.trim()]).filter(([f,n])=>f||n);FOTO=nF;saveFoto();editT=null;editPh={};save();return render()}
     if(a==='phCancel'){PH=null;PHmsg='';VMSG='';return render()}
     if(a==='vclear'){VTX='';VMSG='';if(PHsrc==='voz')PH=null;return render()}
     if(a==='vread'){if(DICT&&DICT.active())DICT.stop();VTX=$('vtx').value.trim();if(!VTX){$('vstat').textContent='Fale ou digite as atividades primeiro.';return}
@@ -881,7 +892,8 @@ $('view').onclick=e=>{
       add.forEach(x=>A.push(norm(Object.assign({id:genId(),date:x.date,t:x.title.trim(),cat:x.cat,local:x.local.trim()||'A definir',resp:(x.resp||'').trim()||'A definir',steps:x.cat==='pg'?mk(0,DEFPG):STEPCATS.includes(x.cat)?mk(0):[]},x.end&&x.end>x.date?{end:x.end}:{},x.cat==='evt'?{hl:true}:{}))));
       if(PHsrc==='voz'){VTX='';VMSG=`${add.length} atividade${add.length===1?'':'s'} adicionada${add.length===1?'':'s'} ao calendário.`}save();PH=null;PHmsg=PHsrc==='voz'?'':`${add.length} atividade${add.length===1?'':'s'} adicionada${add.length===1?'':'s'} ao calendário.`;return render()}
   }
-  const tx=e.target.closest('[data-tx]');if(tx&&editT){editT.splice(+tx.dataset.tx,1);return render()}
+  const tpx=e.target.closest('[data-tpx]');if(tpx&&editT){editPh[+tpx.dataset.tpx]=null;return render()}
+  const tx=e.target.closest('[data-tx]');if(tx&&editT){const i=+tx.dataset.tx;editT.splice(i,1);const np={};Object.keys(editPh).forEach(k=>{k=+k;if(k<i)np[k]=editPh[k];else if(k>i)np[k-1]=editPh[k]});editPh=np;return render()}
   const mx=e.target.closest('[data-mx]');if(mx){if(mx.dataset.sure){MT=MT.filter(m=>String(m.id)!==mx.dataset.mx);AGMSG='';save();render()}else{mx.dataset.sure=1;mx.textContent='Remover?';mx.style.width='auto'}return}
   const cr=e.target.closest('[data-crown]');if(cr){const l=L[+cr.dataset.crown];if(B[l])delete B[l];else{B[l]=true;vitoria()}save();return render()}
   const nd=e.target.closest('[data-nd]');if(nd){if(nd.dataset.sure){R.notes=R.notes.filter(n=>String(n.id)!==nd.dataset.nd);save();render()}else{nd.dataset.sure=1;nd.textContent='Apagar?';nd.style.width='auto'}return}
@@ -894,6 +906,7 @@ $('view').oninput=e=>{const t=e.target,d=t.dataset;if(t.id==='vtx'){VTX=t.value;
   else if(PH&&d.pt!=null)PH[+d.pt].title=t.value;else if(PH&&d.pl!=null)PH[+d.pl].local=t.value;else if(PH&&d.pr!=null)PH[+d.pr].resp=t.value;};
 $('view').onchange=e=>{const t=e.target,d=t.dataset;
   if(d.r){R[d.r]=t.value.trim();save();if(d.r!=='pauta'){const nt=$('nt'),keep=nt?nt.value:'';render();if(keep&&$('nt'))$('nt').value=keep}return}
+  if(d.tp!=null&&editT){const f=t.files&&t.files[0];t.value='';if(f)fotoURL(f).then(u=>{editPh[+d.tp]=u;render()}).catch(()=>{});return}
   if(t.id==='cam'||t.id==='gal'){const f=t.files&&t.files[0];t.value='';readPhoto(f);return}
   if(PH){if(d.pc!=null)PH[+d.pc].on=t.checked;else if(d.pd!=null)PH[+d.pd].date=t.value;else if(d.py!=null)PH[+d.py].cat=t.value}};
 function newAct(pre){
