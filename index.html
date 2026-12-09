@@ -69,6 +69,19 @@ header{color:#fff;background:radial-gradient(120% 140% at 15% 0%,#4a3530 0%,#2e2
 .step .mv{min-height:36px;width:36px;padding:0;font-size:16px;background:var(--bg)}
 .step .mv:disabled{opacity:.3;cursor:default}
 .ldr .n{font-family:"Barlow Condensed";font-size:40px;font-weight:800;line-height:1}
+.lcard{display:grid;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;perspective:1200px;border-radius:14px;min-height:0;cursor:default}
+.lcard.flp{cursor:pointer}.lcard:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.lin{display:grid;transition:transform .65s cubic-bezier(.3,1.25,.5,1);transform-style:preserve-3d;-webkit-transform-style:preserve-3d;border-radius:14px}
+.lin>*{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.lcard.on .lin{transform:rotateY(180deg)}
+.lcard:active .lin{scale:.98}
+.lhint{position:absolute;right:10px;bottom:8px;z-index:2;font-size:12px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.85);border-radius:99px;padding:2px 9px}
+.lbk{transform:rotateY(180deg);background:linear-gradient(160deg,#3A2A2A,#231A1A);color:#fff;border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start;box-shadow:inset 0 0 0 2px rgba(245,194,16,.35)}
+.lbk small{color:var(--sun);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.03em;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:19px}
+.lman{font-size:12px;color:#d8cfc9}
+.lbk ul{margin:4px 0 0;padding-left:18px;display:grid;gap:5px;font-size:14px;line-height:1.35}.lbk li::marker{color:var(--sun)}
+.lsrc{font-size:11px;color:#b9aea7;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.lin{transition:none}}
 .ldrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 nav{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 0;display:flex;gap:4px;overflow-x:auto}
 nav a{flex:none;padding:10px 16px;border-radius:12px 12px 0 0;color:#fff;text-decoration:none;font-weight:600;background:rgba(255,255,255,.12)}
@@ -306,7 +319,7 @@ let T,R,B,MT;
 try{const o=JSON.parse(localStorage.getItem(KEY));A=o.A;L=o.L;T=o.T;R=o.R;B=o.B;MT=o.MT}catch(e){}
 if(!Array.isArray(MT))MT=[];
 if(!B||typeof B!=='object')B={};
-if(!Array.isArray(T))T=[['Diretor','Felipe'],['Associada','Siely'],['Secretária','Isabel'],['Tesoureiro','Cleison'],['Ancião Jovem','Vitor'],['Associada','Fernanda'],['Música','Renata'],['Atividades Sociais','Lucas']];
+if(!Array.isArray(T))T=[['Diretor','Felipe'],['Associada','Jacksciele'],['Associado','Wendel'],['Secretária','Isabel'],['Tesoureiro','Cleison'],['Ancião Jovem','Vitor'],['Coordenadora dos Projetos de Missão','Fernanda'],['Coordenadora de Culto/Adoração','Renata'],['Coordenador de Sociabilização','Lucas']];
 if(!R||typeof R!=='object')R={date:'',time:'',local:'',pauta:'',notes:[]};if(!Array.isArray(R.notes))R.notes=[];
 if(!Array.isArray(L))L=['Felipe e Isabel','Vitor e Fernanda','Cleison e Siely','Lucas e Renata'];
 if(!Array.isArray(A))A=[];
@@ -604,8 +617,31 @@ ${!st0&&!window.claude?`<p class="tip"><b>Dica:</b> coloque o app na tela inicia
 async function fotoURL(file){let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)})}
   const w=bmp.width,h=bmp.height,cw=Math.min(w,h*0.75),ch=cw/0.75,sx=(w-cw)/2,sy=Math.max(0,(h-ch)*0.25);
   const c=document.createElement('canvas');c.width=300;c.height=400;const x=c.getContext('2d');x.drawImage(bmp,sx,sy,cw,ch,0,0,300,400);return c.toDataURL('image/jpeg',0.78)}
+const FLIP=new Set();
+const norm2=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+const ATR={
+ lider:{m:'Líder JA',art:'do',it:['Representa os jovens na comissão da igreja e nas atividades da Associação/Missão','Convoca e dirige a comissão executiva JA e lidera o plano de ação','Coordena projetos, programações e atividades, distribuindo as tarefas','Prepara a agenda e promove os eventos do ministério','Visita os liderados e fortalece a visão de discipulado']},
+ assoc:{m:'Líder associado',art:'da',it:['Substitui o líder JA quando ele está ausente','Apoia o cumprimento do plano de ação JA','Ajuda a organizar e coordenar as atividades','Convoca a comissão executiva JA quando solicitado','Está sempre pronta a colaborar com o líder']},
+ sec:{m:'Secretário JA',art:'da',it:['Mantém o cadastro no Sistema JA (S-JA) e o registro dos membros em dia','Lembra os responsáveis das datas e tarefas do plano de ação','Registra as decisões e os planos do ministério','Cuida das correspondências e dos certificados (Clube do Livro, Ano Bíblico)','Organiza a homenagem aos aniversariantes e envia os relatórios à Associação/Missão']},
+ tes:{m:'Tesoureiro JA',art:'do',it:['Recebe os fundos do ministério e repassa ao tesoureiro da igreja','Registra todas as despesas do ministério','Acompanha o seguro anual dos membros e dos participantes dos eventos','Apresenta o demonstrativo financeiro todo mês à diretoria']},
+ anc:{m:'Ancião JA',art:'do',it:['Faz parte da diretoria do Ministério Jovem e da comissão da igreja','Conhece a fundo os objetivos e os métodos do ministério','Aconselha o líder JA e toda a equipe','Junto com o líder, informa a comissão sobre as necessidades e o andamento do plano de ação','É conselheiro dos jovens em seus problemas pessoais']},
+ culto:{m:'Coordenador de Culto e Adoração',art:'da',it:['Coordena a programação do culto jovem','Lidera a banda e o ministério de louvor JA','Descobre novos talentos entre os jovens','Usa o material Adoradores no culto jovem e nos programas especiais','Viabiliza o coral jovem']},
+ social:{m:'Coordenador de Sociabilização',art:'de',it:['Lidera as atividades sociais, recreativas e esportivas','Incentiva a leitura do Clube do Livro JA','Organiza as Olimpíadas JA','Apoia o líder no acampamento de verão','Promove a integração dos jovens da igreja']},
+ missao:{m:'Coordenador dos Projetos de Missão',art:'de',it:['Lidera os desafios missionários e projetos como a Missão Calebe','Implementa a classe bíblica JA para o batismo da primavera','Treina e acompanha o discipulado 1 + 1','Organiza as atividades comunitárias','Integra os jovens aos projetos missionários da igreja']},
+ cap:{m:'Coordenador Espiritual ou Capelão',art:'do',it:['Coordena a Escola Sabatina Jovem e a classe bíblica JA','Coordena a participação dos jovens nos programas da igreja e a mensagem do culto jovem','Ajuda a organizar a Semana de Oração JA','Promove o #PrimeiroDeus e o projeto Maná','Promove o crescimento espiritual dos jovens']}};
+function atrib(f){const t=norm2(f);let k=null;
+  if(/associad/.test(t))k='assoc';else if(/diretor|^lider/.test(t))k='lider';else if(/secretari/.test(t))k='sec';else if(/tesour/.test(t))k='tes';else if(/ancia/.test(t))k='anc';
+  else if(/missao|mission/.test(t))k='missao';else if(/capel|espiritual/.test(t))k='cap';else if(/socia|recrea/.test(t))k='social';else if(/music|louvor|culto|adoracao/.test(t))k='culto';
+  if(!k)return null;const a=Object.assign({},ATR[k]);if(k==='assoc'&&/associado\b/.test(t))a.it=a.it.map(x=>x.replace('pronta','pronto'));
+  const w=t.split(/\s+/)[0];a.art=/as$/.test(w)?'das':/os$/.test(w)?'dos':/a$/.test(w)?'da':'do';
+  a.alias=({lider:!/lider/.test(t),culto:!/culto/.test(t),social:!/sociabil/.test(t),missao:!/projeto/.test(t),cap:!/capel/.test(t)})[k]||false;return a}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-flip]');if(!b)return;const k=b.dataset.flip;const on=!FLIP.has(k);if(on)FLIP.add(k);else FLIP.delete(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 function leaders(){
-  if(!editT)return `<div class="row2" style="margin-bottom:16px">${ADMIN?'<button class="pri" data-act="editT">Editar nomes, funções e fotos</button>':''}</div><div class="ldrs">${T.map(([f,n])=>{const ph=FOTO[fk(n)];const ok=phOk(ph);return `<div class="ldr${ok?' hasph':''}">${ok?`<div class="lph" style="background-image:url('${ph}')" role="img" aria-label="Foto de ${esc(n)}"></div>`:''}<div class="ltx"><span class="fn">${esc(f)}</span><h3>${esc(n)}</h3></div></div>`}).join('')}</div>`;
+  if(!editT)return `<div class="row2" style="margin-bottom:16px">${ADMIN?'<button class="pri" data-act="editT">Editar nomes, funções e fotos</button>':''}</div><p class="s" style="margin:-4px 0 12px">Toque no cartão para ver as atribuições de cada função.</p><div class="ldrs">${T.map(([f,n])=>{const ph=FOTO[fk(n)];const ok=phOk(ph);const at=atrib(f);const k=fk(n);const fl=FLIP.has(k);
+    const front=`<div class="ldr fc${ok?' hasph':''}">${ok?`<div class="lph" style="background-image:url('${ph}')" role="img" aria-label="Foto de ${esc(n)}"></div>`:''}<div class="ltx"><span class="fn">${esc(f)}</span><h3>${esc(n)}</h3></div>${at?'<span class="lhint" aria-hidden="true">↻ atribuições</span>':''}</div>`;
+    if(!at)return `<div class="lcard">${front}</div>`;
+    const back=`<div class="lbk"><small>Atribuições ${esc(at.art)} ${esc(f)}</small>${at.alias?`<span class="lman">No manual: ${esc(at.m)}</span>`:''}<ul>${at.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><span class="lsrc">Manual do Ministério Jovem Adventista · toque para voltar</span></div>`;
+    return `<button class="lcard flp${fl?' on':''}" data-flip="${esc(k)}" aria-pressed="${fl}" aria-label="${esc(f)}: ${esc(n)}. Toque para ${fl?'voltar':'ver as atribuições'}"><span class="lin">${front}${back}</span></button>`}).join('')}</div>`;
   return `<div class="panel"><h3>Editar liderança</h3><p>Altere a função e o nome de cada pessoa e toque em Foto para escolher uma foto do rosto. Use ▲ ▼ para mudar a ordem dos cartões e × para remover a pessoa.</p>${editT.map(([f,n,o],i)=>{const ph=editPh[i]!==undefined?editPh[i]:FOTO[fk(o)];const ok=phOk(ph);return `<div class="ted"><input data-tf="${i}" value="${esc(f)}" placeholder="Função" maxlength="40" aria-label="Função"><input data-tn="${i}" value="${esc(n)}" placeholder="Nome" maxlength="50" aria-label="Nome"><span class="phc"><label class="phb" title="Escolher foto">${ok?`<img src="${ph}" alt="">`:'Foto'}<input type="file" accept="image/*" data-tp="${i}" hidden></label>${ok?`<button class="phx" data-tpx="${i}" aria-label="Remover foto">remover foto</button>`:''}</span><button class="rm" data-tx="${i}" aria-label="Remover pessoa">×</button><span class="mv"><button data-tu="${i}" aria-label="Subir cartão"${i?'':' disabled'}>▲</button><button data-td="${i}" aria-label="Descer cartão"${i<editT.length-1?'':' disabled'}>▼</button></span></div>`}).join('')}<div class="row2"><button data-act="addT">+ Adicionar pessoa</button></div><div class="acts"><button data-act="cancelT">Cancelar</button><button class="pri" data-act="saveT">Salvar</button></div></div>`;
 }
 function fmtD(iso){if(!iso)return '';const d=dt(iso);return `${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`}
