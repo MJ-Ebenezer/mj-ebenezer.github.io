@@ -198,7 +198,7 @@ label.f input,label.f select{min-height:44px;border-radius:10px;border:1px solid
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .pri{background:var(--navy);color:#fff;border:0;font-weight:600}
 .del{color:#c62828}
-.note{font-size:13px;color:var(--mute);margin-top:30px}
+.note{font-size:13px;color:var(--mute);margin-top:30px}.note.dev{margin-top:6px;font-weight:600;letter-spacing:.02em}
 .err{color:#c62828;font-size:14px;min-height:1em;margin:0}
 @media(max-width:600px){.cell{min-height:58px;padding:3px}.ev{font-size:0;height:8px;padding:0}.cell b{font-size:12px}.cal .h{font-size:11px;padding:6px 0}.row{grid-template-columns:80px minmax(0,1fr) 42px;font-size:14px}.item{grid-template-columns:60px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .6s ease}}
@@ -225,7 +225,8 @@ label.f input,label.f select{min-height:44px;border-radius:10px;border:1px solid
   <div class="chips" id="chips"></div>
   <div id="view"></div>
   <p class="note" style="margin-bottom:0"><button class="linkb" id="helpBtn">Como usar o app</button></p>
-  <p class="note"><span id="sync">Conectando…</span> · <button class="linkb" id="admBtn">Administrador</button><br>Versículos: Almeida (1911), domínio público, com ortografia atualizada.</p>
+  <p class="note"><span id="sync">Conectando…</span> · <button class="linkb" id="admBtn">Administrador</button></p>
+  <p class="note dev">Desenvolvido por Felipe Siqueira</p>
 </main>
 
 <dialog id="dlg"></dialog>
