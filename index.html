@@ -703,9 +703,10 @@ function confete(from){if(matchMedia('(prefers-reduced-motion: reduce)').matches
 function aplausos(){try{if(!APL){APL=new Audio(buildApplause());APL.preload='auto'}APL.currentTime=0;const pr=APL.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 window.__applause=buildApplause;
 function vitoria(){try{if(!SND){SND=new Audio(buildFanfare());SND.preload='auto'}SND.currentTime=0;const pr=SND.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function rSum(){return R.date?`${esc(fmtD(R.date))}${R.time?' às '+esc(R.time):''}${R.local?' · '+esc(R.local):''}`:'Preencha a data, o horário e o local da próxima reunião.'}
 function reuniao(){
   const notes=R.notes.slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||b.id-a.id);
-  return `<section class="panel"><h3>Dados da reunião</h3>${R.date?`<p>${esc(fmtD(R.date))}${R.time?' às '+esc(R.time):''}${R.local?' · '+esc(R.local):''}</p>`:'<p>Preencha a data, o horário e o local da próxima reunião.</p>'}
+  return `<section class="panel"><h3>Dados da reunião</h3><p id="rsum">${rSum()}</p>
   <div class="grid2"><label class="f">Data<input type="date" data-r="date" value="${esc(R.date)}"></label><label class="f">Horário<input type="time" data-r="time" value="${esc(R.time)}"></label><label class="f">Local<input data-r="local" value="${esc(R.local)}" maxlength="80" placeholder="Ex.: Sala JA"></label></div>
   <label class="f">Pauta<textarea class="ta" data-r="pauta" maxlength="2000" placeholder="Assuntos a tratar">${esc(R.pauta)}</textarea></label>
   <div class="row2"><button class="pri" data-act="agendar">Agendar</button><span class="s" id="agmsg" role="status">${esc(AGMSG)}</span></div>
@@ -1137,7 +1138,7 @@ $('view').oninput=e=>{const t=e.target,d=t.dataset;if(t.id==='vtx'){VTX=t.value;
   if(editT&&d.tf!=null)editT[+d.tf][0]=t.value;else if(editT&&d.tn!=null)editT[+d.tn][1]=t.value;
   else if(PH&&d.pt!=null)PH[+d.pt].title=t.value;else if(PH&&d.pl!=null)PH[+d.pl].local=t.value;else if(PH&&d.pr!=null)PH[+d.pr].resp=t.value;};
 $('view').onchange=e=>{const t=e.target,d=t.dataset;
-  if(d.r){R[d.r]=t.value.trim();save();if(d.r!=='pauta'){const nt=$('nt'),keep=nt?nt.value:'';render();if(keep&&$('nt'))$('nt').value=keep}return}
+  if(d.r){R[d.r]=t.value.trim();save();const rs=$('rsum');if(rs)rs.innerHTML=rSum();return}
   if(d.tp!=null&&editT){const f=t.files&&t.files[0];t.value='';if(f)fotoURL(f).then(u=>{editPh[+d.tp]=u;render()}).catch(()=>alert('Não consegui abrir essa foto. Tente outra foto ou tire um print dela e escolha o print.'));return}
   if(t.id==='cam'||t.id==='gal'){const f=t.files&&t.files[0];t.value='';readPhoto(f);return}
   if(PH){if(d.pc!=null)PH[+d.pc].on=t.checked;else if(d.pd!=null)PH[+d.pd].date=t.value;else if(d.py!=null)PH[+d.py].cat=t.value}};
