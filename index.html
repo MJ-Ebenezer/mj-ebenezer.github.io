@@ -758,6 +758,25 @@ function noteAdd(){const t=$('nt');if(!t)return;const v=t.value.trim();if(!v){$(
 const LIB=window.SUPA?'lib/':null;
 const DOC_OK=()=>!!(LIB||IMG_OK);
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`))return res();const el=document.createElement('script');el.src=src;el.dataset.src=src;el.onload=res;el.onerror=()=>rej(new Error('script'));document.head.appendChild(el)});
+const pdfHasText=t=>t.replace(/\s/g,'').length>=20&&parseDates(t).length>0;
+function ocrRebuild(words){
+  const W=words.filter(w=>w.t&&w.t.trim()&&w.y1>w.y0&&w.x1>w.x0);if(W.length<5)return null;
+  const hs=W.map(w=>w.y1-w.y0).sort((a,b)=>a-b),h=hs[Math.floor(hs.length/2)];
+  W.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
+  const rows=[];for(const w of W){const yc=(w.y0+w.y1)/2;let r=rows.length?rows[rows.length-1]:null;
+    if(r&&Math.abs(yc-r.yc)<h*.55){r.w.push(w);r.yc=(r.yc*(r.w.length-1)+yc)/r.w.length}else rows.push({yc,w:[w]})}
+  const segs=[];for(const r of rows){r.w.sort((a,b)=>a.x0-b.x0);let cur=null;
+    for(const w of r.w){if(cur&&w.x0-cur.x1<h*2.2){cur.t+=' '+w.t;cur.x1=Math.max(cur.x1,w.x1)}else{cur={t:w.t,x0:w.x0,x1:w.x1,y:r.yc};segs.push(cur)}}}
+  const X=Math.max(...segs.map(s=>s.x1))+1,cov=new Float32Array(Math.ceil(X/4)+1);
+  for(const s of segs)for(let x=Math.floor(s.x0/4);x<=Math.floor(s.x1/4);x++)cov[x]++;
+  const thr=Math.max(2,segs.length*.02);const runs=[];let st=-1;
+  for(let i=0;i<cov.length;i++){if(cov[i]>=thr){if(st<0)st=i}else if(st>=0){runs.push([st*4,i*4]);st=-1}}if(st>=0)runs.push([st*4,cov.length*4]);
+  const cols=runs.filter(r=>r[1]-r[0]>h*4);if(cols.length<2)return null;
+  const colOf=x=>{let best=0,bd=1e9;cols.forEach((c,i)=>{const d=x<c[0]?c[0]-x:x>c[1]?x-c[1]:0;if(d<bd){bd=d;best=i}});return best};
+  const out=cols.map(()=>[]);
+  for(const r of rows){const g={};for(const w of r.w){const c=colOf(w.x0);(g[c]=g[c]||[]).push(w)}
+    for(const c in g){let cur=null;for(const w of g[c]){if(cur&&w.x0-cur.x1<h*2.2){cur.t+=' '+w.t;cur.x1=w.x1}else{if(cur)out[c].push(cur);cur={t:w.t,x1:w.x1,y:r.yc}}}if(cur)out[c].push(cur)}}
+  return out.map(c=>c.map(s=>s.t).join('\n')).join('\n\n')}
 async function pdfExtract(file){
   const base=LIB||'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   await loadScript(base+'pdf.min.js');const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
@@ -768,13 +787,17 @@ async function pdfExtract(file){
     o+=it.str;pv={y,xe:x+(it.width||0),eol:!!it.hasEOL}}
   text+=o+'\n'}
   let images=[];
-  if(text.replace(/\s/g,'').length<20){for(let i=1;i<=Math.min(doc.numPages,4);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  if(!pdfHasText(text)){for(let i=1;i<=Math.min(doc.numPages,4);i++){const pg=await doc.getPage(i);const v1=pg.getViewport({scale:1});const sc=Math.max(1.5,Math.min(200/72,Math.sqrt(14e6/(v1.width*v1.height))));const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
     await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;images.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)))}}
   return {text,images}}
 async function ocrAll(imgs,onp){
   await loadScript(LIB+'tesseract.min.js');
   const w=await Tesseract.createWorker('por',1,{workerPath:LIB+'worker.min.js',corePath:LIB,langPath:LIB,gzip:true,logger:m=>{if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100))}});
-  let t='';try{for(const im of imgs){const r=await w.recognize(im);t+=r.data.text+'\n'}}finally{await w.terminate()}return t}
+  let t='';try{for(const im of imgs){const r=await w.recognize(im,{},{text:true,blocks:true});const d=r.data||{};let ws=[];
+    if(Array.isArray(d.blocks))for(const b of d.blocks)for(const p of (b.paragraphs||[]))for(const l of (p.lines||[]))for(const x of (l.words||[]))ws.push(x);
+    if(!ws.length&&Array.isArray(d.words))ws=d.words;
+    let rb=null;try{rb=ocrRebuild(ws.map(x=>({t:x.text,x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1})))}catch(e){}
+    t+=(rb&&parseDates(rb).length>=parseDates(d.text||'').length?rb:(d.text||''))+'\n'}}finally{await w.terminate()}return t}
 let VTX='';
 const NUMW={primeiro:1,um:1,dois:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30};
 function speechNorm(t){let s=String(t).replace(/\b(vinte|trinta) e (um|dois|tres|três|quatro|cinco|seis|sete|oito|nove)\b/gi,(m,a,b)=>String(NUMW[keepStrip(a)]+NUMW[keepStrip(b)]));
@@ -838,6 +861,7 @@ function parseDates(text,allYouth){
   for(const raw0 of lines){const raw=raw0.replace(/\t/g,'\t');const l=keepStrip(raw).replace(/\t/g,' ');
     const mh=l.match(new RegExp('^'+MRX+'(?=\\s*(?:\\||:|$|[-–]\\s|de\\s+(?:20)?27|(?:20)?27\\b))'));
     if(mh&&l.length<70){curM=MN[mh[1]];blk=null;continue}
+    {const mt=l.match(new RegExp('^'+MRX+'\\b'));if(mt&&l.length<70&&!/\d/.test(l)){const rest=raw.replace(/^\S+\s*/,'');if(!rest||(/[A-ZÀ-Ú]/.test(rest)&&rest===rest.toUpperCase())){curM=MN[mt[1]];blk=null;continue}}}
     if(/^atividades?\s+(respons|igreja)/.test(l)||/^atividades?$/.test(l))continue;
     let a=null,b=null,span=null,other=false;
     for(const [rx,fn] of tries){const m=l.match(rx);if(m){const [d1,m1,d2,m2,yy]=fn(m);if(!yOk(yy)){other=true;break}a=mk(d1,m1);b=d2!=null?mk(d2,m2):null;if(a)span=m;break}}
@@ -867,7 +891,7 @@ async function readPhoto(file){
   say(isPdf?'Lendo o PDF…':'Lendo a foto… isso pode levar até um minuto.');$('fres').innerHTML='';
   if(!isPdf){try{const u=URL.createObjectURL(file);const img=new Image();img.className='fprev';img.alt='Foto enviada';img.src=u;$('fres').appendChild(img)}catch(e){}}
   try{let items;
-    if(isPdf){const {text,images}=await pdfExtract(file);const hasText=text.replace(/\s/g,'').length>=20;
+    if(isPdf){const {text,images}=await pdfExtract(file);const hasText=pdfHasText(text);
       if(SAMPLE){items=hasText?cleanAI(await SAMPLE.json(AIPROMPT+'\n\nTexto do documento:\n'+text.slice(0,30000))):cleanAI(await SAMPLE.json(AIPROMPT,{images:images.slice(0,4)}))}
       else{let t=text;if(!hasText){if(!images.length)throw new Error('vazio');say('O PDF é uma imagem. Lendo o texto… 0%');t=await ocrAll(images,p=>say(`O PDF é uma imagem. Lendo o texto… ${p}%`))}items=parseDates(t)}}
     else if(SAMPLE&&IMG_OK){items=cleanAI(await SAMPLE.json(AIPROMPT,{images:[file]}))}
