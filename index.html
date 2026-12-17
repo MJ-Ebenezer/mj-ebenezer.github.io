@@ -714,7 +714,7 @@ function reuniao(){
   <section class="panel"><h3>Anexar documento</h3><p>Anexe uma foto ou um PDF de cronograma, quadro ou papel com as datas. O app lê as atividades e mostra uma lista para você conferir antes de adicionar ao calendário.</p>
   ${DOC_OK()?`<div class="row2"><button class="pri" data-act="cam">Tirar foto</button><input type="file" id="cam" accept="image/*" capture="environment" hidden><label class="btnlike">Anexar foto ou PDF<input type="file" id="gal" accept="image/*,application/pdf,.pdf" hidden></label></div><p class="s" id="camhint">${SAMPLE?'Se a câmera não abrir, o app do Claude neste aparelho não libera a câmera. Nesse caso, fotografe com a câmera do celular e use Anexar foto ou PDF.':'A leitura acontece no próprio aparelho. Funciona melhor com texto nítido, como "13/02 – Te Vejo Na Sexta" ou "5 a 9 de fevereiro – Retiro".'}</p>`:'<p class="s">Disponível ao abrir o app pelo Claude, com permissão para o Claude ler imagens.</p>'}
   <p class="s" id="fstat" role="status">${esc(PHmsg)}</p><div id="fres">${PHsrc==='doc'?phHTML():''}</div></section>
-  <section class="panel"><h3>Adicionar por áudio</h3><p>${DICT?'Toque em <b>Falar atividades</b>':'Toque no campo abaixo e use o microfone do teclado'} e diga as atividades com a data, uma de cada vez. Por exemplo: "dia 13 de março, Te Vejo Na Sexta na casa da Ana" ou "de 5 a 9 de fevereiro, Retiro Espiritual". Depois toque em <b>Ler datas</b> para conferir antes de adicionar.</p>
+  <section class="panel"><h3>Adicionar por áudio</h3><p>${DICT?'Toque em <b>Falar atividades</b>':'Toque no campo abaixo e use o microfone do teclado'} e diga as atividades com a data, uma de cada vez. Por exemplo: "dia 13 de março, Te Vejo Na Sexta na casa da Ana" ou "de 5 a 9 de fevereiro, Retiro Espiritual". Para o que se repete, diga por exemplo: "reunião de comissão toda primeira terça do mês" ou "Pôr do Sol no último sábado de março a junho". Depois toque em <b>Ler datas</b> para conferir antes de adicionar.</p>
   <textarea class="ta" id="vtx" maxlength="4000" placeholder="O que você falar aparece aqui. Você também pode corrigir digitando.">${esc(VTX)}</textarea><p class="part" id="vtxpart" aria-live="polite"></p>
   <div class="row2">${DICT?'<button id="vmic" data-act="vmic">Falar atividades</button>':''}<button class="pri" data-act="vread">Ler datas</button><button data-act="vclear">Limpar</button></div>
   <p class="s" id="vstat" role="status">${esc(VMSG)}</p><div id="vres">${PHsrc==='voz'?phHTML():''}</div></section>`;
@@ -800,16 +800,45 @@ async function ocrAll(imgs,onp){
     t+=(rb&&parseDates(rb).length>=parseDates(d.text||'').length?rb:(d.text||''))+'\n'}}finally{await w.terminate()}return t}
 let VTX='';
 const NUMW={primeiro:1,um:1,dois:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30};
+
+/* ===== Datas recorrentes ditadas: "toda primeira terça do mês", "terceiro sábado de março" ===== */
+const ORDW={primeiro:1,primeira:1,'1':1,segundo:2,segunda:2,'2':2,terceiro:3,terceira:3,'3':3,quarto:4,quarta:4,'4':4,quinto:5,quinta:5,'5':5,ultimo:-1,ultima:-1,penultimo:-2,penultima:-2};
+const WDN={domingo:0,segunda:1,terca:2,quarta:3,quinta:4,sexta:5,sabado:6};
+const MESW=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function nthWd(m,w,n){const days=new Date(Y,m+1,0).getDate();if(n>0){const f=new Date(Y,m,1).getDay();const d=1+((w-f+7)%7)+(n-1)*7;return d<=days?d:null}
+  const l=new Date(Y,m,days).getDay();const d=days-((l-w+7)%7)+(n+1)*7;return d>=1?d:null}
+function expandRecurring(text){
+  const ORD='(primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|[uú]ltim[oa]|pen[uú]ltim[oa]|[1-5]\\s*[ºªoa°]?)';
+  const WD='(domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado)(?:s)?(?:[\\s-]*feiras?)?';
+  const MO='(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
+  const RX=new RegExp('(?:\\b(?:tod[oa]s?\\s+(?:[oa]s?\\s+)?|cada\\s+|n[oa]s?\\s+|[oa]\\s+|em\\s+)?)(?<![\\wÀ-ú])'+ORD+'((?:\\s*(?:,|e)\\s*'+ORD+')*)\\s+'+WD+'(?:\\s+(?:d[oe]\\s+(?:cada\\s+)?m[eê]s|de\\s+todo\\s+m[eê]s|de\\s+cada\\s+m[eê]s|do\\s+m[eê]s\\s+de\\s+'+MO+'|de\\s+'+MO+'(?:\\s+(?:a|at[eé]|ao)\\s+'+MO+')?))?','i');
+  const lines=String(text).split(/\s*(?:\n|;|\.(?!\d))\s*/).filter(Boolean),out=[];
+  for(const line of lines){const m=line.match(RX);if(!m){out.push(line);continue}
+    const ords=[m[1],...((m[2]||'').match(new RegExp(ORD,'gi'))||[])].map(o=>ORDW[keepStrip(o).replace(/[^a-z0-9]/g,'').replace(/^([1-5]).*/,'$1')]).filter(n=>n!=null);
+    const w=WDN[keepStrip(m[4]).replace(/[^a-z]/g,'')];if(w==null||!ords.length){out.push(line);continue}
+    let rest=(line.slice(0,m.index)+' '+line.slice(m.index+m[0].length));
+    let months=null;const mi=x=>MESW.indexOf(keepStrip(x));
+    if(m[5])months=[mi(m[5])];else if(m[6]){const a=mi(m[6]),b=m[7]?mi(m[7]):a;months=[];for(let k=a;k<=b;k++)months.push(k)}
+    if(!months){const r=rest.match(new RegExp('\\b(?:de|entre)\\s+'+MO+'\\s+(?:a|at[eé]|ao|e)\\s+'+MO+'\\b','i'))||rest.match(new RegExp('\\ba\\s+partir\\s+de\\s+'+MO+'\\b()','i'))||rest.match(new RegExp('\\bat[eé]\\s+'+MO+'\\b()','i'))||rest.match(new RegExp('\\b(?:em|no\\s+m[eê]s\\s+de|de)\\s+'+MO+'\\b()','i'));
+      if(r){rest=rest.replace(r[0],' ');const a=mi(r[1]);let b=r[2]?mi(r[2]):null;
+        if(/a\s+partir/i.test(r[0])){months=[];for(let k=a;k<12;k++)months.push(k)}else if(/^at/i.test(r[0])){months=[];for(let k=0;k<=a;k++)months.push(k)}else{b=b==null?a:b;months=[];for(let k=a;k<=b;k++)months.push(k)}}}
+    if(!months)months=[...Array(12).keys()];
+    rest=rest.replace(/\b(?:tod[oa]s?\s+(?:os\s+)?m[eê]s(?:es)?|todo\s+m[eê]s|mensalmente|do\s+ano|em\s+2027|de\s+2027)\b/gi,' ')
+      .replace(/^\s*(?:tem|teremos|haver[aá]|vai\s+ter|vamos\s+ter|acontece|acontecer[aá]|[eé]|ser[aá]|fazer|faremos|dia\s+de)\s+/i,'').replace(/\s+(?:[eé]|ser[aá]|acontece|vai\s+ser|fica)\s*$/i,'').replace(/\s+/g,' ').replace(/^[\s,:-]+|[\s,:-]+$/g,'');
+    if(!rest){out.push(line);continue}
+    const ds=[];for(const mm of months)for(const n of ords){const d=nthWd(mm,w,n);if(d)ds.push([mm,d])}
+    ds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const [mm,d] of ds)out.push(`${d} de ${MES[mm]} ${rest}`)}
+  return out.join('\n')}
 function speechNorm(t){let s=String(t).replace(/\b(vinte|trinta) e (um|dois|tres|três|quatro|cinco|seis|sete|oito|nove)\b/gi,(m,a,b)=>String(NUMW[keepStrip(a)]+NUMW[keepStrip(b)]));
   s=s.replace(/\b(primeiro|dois|tr[eê]s|quatro|cinco|seis|sete|oito|nove|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|um|dez)\b(?=\s+(?:de\s+|a\s+|ao\s+|até\s+|e\s+)?(?:\d|janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|dia))/gi,m=>String(NUMW[keepStrip(m)]));
   s=s.replace(/\b(?:do|no|em|para o|pro|de)?\s*dia\s+(?=\d)/gi,' ').replace(/(\d{1,2})\s*(?:ao|até o|até|a)\s*(?:dia\s*)?(\d{1,2})/gi,'$1 a $2');
   const DATE='(?:\\d{1,2}\\s+(?:a\\s+\\d{1,2}\\s+)?de\\s+[a-zç]+|\\d{1,2}\\/\\d{1,2})';
-  s=s.replace(/\s*(?:;|\.(?!\d)|\n)\s*/g,'\n').replace(new RegExp(',?\\s+e\\s+(?:depois\\s+|também\\s+|tambem\\s+)?(?='+DATE+')','gi'),'\n').replace(new RegExp(',?(?<!\\ba)\\s+(?='+DATE+')','gi'),'\n');
+  s=s.replace(/\s*(?:;|\.(?!\d)|\n)\s*/g,'\n').replace(new RegExp(',?\\s+e\\s+(?:depois\\s+|também\\s+|tambem\\s+)?(?='+DATE+')','gi'),'\n').replace(new RegExp(',?(?<!\\b(?:a|de|em|no|na|nos|nas|dia|para|pro))\\s+(?='+DATE+')','gi'),'\n');
   return s.split('\n').map(l=>l.replace(/^[\s,]+|[\s,]+$/g,'').replace(/\s+(e|e depois|depois)$/i,'')).filter(Boolean).join('\n')}
 const MN={jan:0,janeiro:0,fev:1,fevereiro:1,mar:2,marco:2,abr:3,abril:3,mai:4,maio:4,jun:5,junho:5,jul:6,julho:6,ago:7,agosto:7,set:8,setembro:8,out:9,outubro:9,nov:10,novembro:10,dez:11,dezembro:11};
 const MRX='(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?';
 const keepStrip=s=>Array.from(s).map(ch=>(ch.normalize('NFD')[0]||ch).toLowerCase()).join('');
-function guessCat(t){const s=keepStrip(t);if(/te vejo/.test(s))return'pg';if(/por do sol/.test(s))return'por';if(/sabado total/.test(s))return'sab';if(/visita/.test(s))return'vis';if(/maranata|culto|adoracao|louvor/.test(s))return'culto';if(/\bacao\b|solidar|doacao|cesta|arrecada/.test(s))return'acao';if(/retiro|acampamento|congresso|batismo|caravana|calebe|convencao/.test(s))return'evt';return'culto'}
+function guessCat(t){const s=keepStrip(t);if(/te vejo/.test(s))return'pg';if(/por do sol/.test(s))return'por';if(/sabado total/.test(s))return'sab';if(/visita/.test(s))return'vis';if(/maranata|culto|adoracao|louvor/.test(s))return'culto';if(/\bacao\b|solidar|doacao|cesta|arrecada/.test(s))return'acao';if(/retiro|acampamento|congresso|batismo|caravana|calebe|convencao|reuniao|comissao/.test(s))return'evt';return'culto'}
 const YKW=/\b(?:ja|jovens?|juvenis?|ministerio jovem|mj|aju|ajau|maranata|te vejo|por do sol|sabado total|retiros?|acampa\w*|calebes?|vigilias?|jovem|universitari\w*|louvor jovem|conexao|reconectados)\b/;
 const NKW=/\b(escola sabatina|ministerio da mulher|mulheres|afam|infantil|criancas?|aventureiros?|desbravadores?|terceira idade|anciaos|diaconos?|diaconisas?|tesouraria|mordomia|saude da familia|casais|dorcas|ministerio da crianca|ministerio pessoal|comissao da igreja|santa ceia|batismo de criancas|teen|adolescentes?|kids|clube de|dbv)\b/;
 function youthOf(title,docJA){const s=keepStrip(title);if(NKW.test(s)&&!/\b(ja|jovens?|jovem|juvenis?|ministerio jovem|aju|ajau)\b/.test(s))return false;if(YKW.test(s))return true;if(/\bacao\b|solidar|visita/.test(s))return true;return docJA}
@@ -874,7 +903,7 @@ function parseDates(text,allYouth){
   for(const it of items){
     let t=it.t.replace(/\b(segunda|terça|terca|quarta|quinta|sexta)\s*-?\s*feira\b/gi,'$1-feira').replace(/\s+/g,' ').replace(TR,'');
     for(let k=0;k<2;k++){t=t.replace(new RegExp('^'+WD+'(?=\\s*[-–:,](?!\\s*feira)|$)','i'),'').replace(TR,'');if(!/te vejo na sexta$/i.test(t))t=t.replace(new RegExp('(?:^|[-–,]\\s*)'+WD+'$','i'),'').replace(TR,'')}
-    t=t.replace(/^\((.*)\)$/,'$1').trim();if(!t||new RegExp('^'+WD+'$','i').test(t))continue;
+    t=t.replace(/^\((.*)\)$/,'$1').replace(/\s+(?:de|do|da|em|no|na|nos|nas|dia|para|pro)$/i,'').trim();if(!t||new RegExp('^'+WD+'$','i').test(t))continue;
     const dd=splitDetails(t);t=dd.title;if(!t)continue;
     const cat=guessCat(t);t=canonTitle(t,cat);
     const key=it.blk.a+'|'+keepStrip(t);if(seen.has(key))continue;seen.add(key);
@@ -1141,7 +1170,7 @@ $('view').onclick=e=>{
     if(a==='vclear'){VTX='';VMSG='';if(PHsrc==='voz')PH=null;return render()}
     if(a==='vread'){if(DICT&&DICT.active())DICT.stop();VTX=$('vtx').value.trim();if(!VTX){$('vstat').textContent='Fale ou digite as atividades primeiro.';return}
       PHsrc='voz';PH=null;PHmsg='';$('fres').innerHTML='';$('vstat').textContent='Lendo as datas…';
-      (async()=>{let items;try{if(SAMPLE){items=cleanAI(await SAMPLE.json(AIPROMPT+'\n\nO texto abaixo foi ditado pelo diretor do grupo de jovens: considere todas as atividades como do Ministério Jovem.\n\nTexto ditado:\n'+VTX));items.forEach(x=>{x.on=true;x.out=false})}else items=parseDates(speechNorm(VTX),true)}catch(e){items=parseDates(speechNorm(VTX),true)}
+      (async()=>{let items;try{const VX=expandRecurring(VTX);if(SAMPLE&&VX===VTX){items=cleanAI(await SAMPLE.json(AIPROMPT+'\n\nO texto abaixo foi ditado pelo diretor do grupo de jovens: considere todas as atividades como do Ministério Jovem.\n\nTexto ditado:\n'+VTX));items.forEach(x=>{x.on=true;x.out=false})}else items=parseDates(speechNorm(VX),true)}catch(e){items=parseDates(speechNorm(expandRecurring(VTX)),true)}
         PH=items;VMSG=items.length?`Entendi ${items.length} atividade${items.length===1?'':'s'}. Confira, ajuste se precisar e toque em Adicionar.`:'Não encontrei datas no que foi falado. Tente dizer, por exemplo: "dia 13 de março, Te Vejo Na Sexta".';
         if(route()==='reuniao'){$('vstat').textContent=VMSG;$('vres').innerHTML=phHTML()}})();return}
     if(a==='phAdd'){const add=(PH||[]).filter(x=>x.on&&/^2027-\d\d-\d\d$/.test(x.date)&&x.title.trim());
