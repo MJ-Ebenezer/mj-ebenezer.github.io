@@ -138,6 +138,7 @@ textarea.ta{font:inherit;font-size:16px;min-height:96px;border-radius:10px;borde
 .wa,.calb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;text-align:center}
 .wa{background:#25D366;border-color:#1da851;color:#fff;grid-column:1/-1}.wa svg{width:20px;height:20px}
 .calmsg{font-size:13px;color:var(--mute);min-height:1em}
+.mwa{min-height:42px;font-size:14px;margin-top:8px;width:100%}
 .evf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.evt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg)}.evt img{width:100%;height:100%;object-fit:cover;display:block}
 .evt .evz{position:static;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;display:block}
 .evt button[data-evx]{position:absolute;top:4px;right:4px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:1}
@@ -710,7 +711,7 @@ function reuniao(){
   <div class="grid2"><label class="f">Data<input type="date" data-r="date" value="${esc(R.date)}"></label><label class="f">Horário<input type="time" data-r="time" value="${esc(R.time)}"></label><label class="f">Local<input data-r="local" value="${esc(R.local)}" maxlength="80" placeholder="Ex.: Sala JA"></label></div>
   <label class="f">Pauta<textarea class="ta" data-r="pauta" maxlength="2000" placeholder="Assuntos a tratar">${esc(R.pauta)}</textarea></label>
   <div class="row2"><button class="pri" data-act="agendar">Agendar</button><span class="s" id="agmsg" role="status">${esc(AGMSG)}</span></div>
-  ${MT.length?`<p class="lbl">Reuniões agendadas</p>${MT.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`<div class="note-i"><div><small>${esc(fmtD(m.date))}${m.time?' às '+esc(m.time):''}</small><p>${esc(m.local||'Local a definir')}${m.pauta?' · '+esc(m.pauta.slice(0,80))+(m.pauta.length>80?'…':''):''}</p><div class="mph" data-mid="${m.id}" style="margin-top:8px">${mtPh(m.id)}</div></div>${ADMIN?`<button class="rm" data-mx="${m.id}" aria-label="Remover reunião do calendário">×</button>`:''}</div>`).join('')}`:''}</section>
+  ${MT.length?`<p class="lbl">Reuniões agendadas</p>${MT.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>`<div class="note-i"><div><small>${esc(fmtD(m.date))}${m.time?' às '+esc(m.time):''}</small><p>${esc(m.local||'Local a definir')}${m.pauta?' · '+esc(m.pauta.slice(0,80))+(m.pauta.length>80?'…':''):''}</p><div class="mph" data-mid="${m.id}" style="margin-top:8px">${mtPh(m.id)}</div>${mtWaBtn(m)}</div>${ADMIN?`<button class="rm" data-mx="${m.id}" aria-label="Remover reunião do calendário">×</button>`:''}</div>`).join('')}`:''}</section>
   <section class="panel"><h3>Anexar documento</h3><p>Anexe uma foto ou um PDF de cronograma, quadro ou papel com as datas. O app lê as atividades e mostra uma lista para você conferir antes de adicionar ao calendário.</p>
   ${DOC_OK()?`<div class="row2"><button class="pri" data-act="cam">Tirar foto</button><input type="file" id="cam" accept="image/*" capture="environment" hidden><label class="btnlike">Anexar foto ou PDF<input type="file" id="gal" accept="image/*,application/pdf,.pdf" hidden></label></div><p class="s" id="camhint">${SAMPLE?'Se a câmera não abrir, o app do Claude neste aparelho não libera a câmera. Nesse caso, fotografe com a câmera do celular e use Anexar foto ou PDF.':'A leitura acontece no próprio aparelho. Funciona melhor com texto nítido, como "13/02 – Te Vejo Na Sexta" ou "5 a 9 de fevereiro – Retiro".'}</p>`:'<p class="s">Disponível ao abrir o app pelo Claude, com permissão para o Claude ler imagens.</p>'}
   <p class="s" id="fstat" role="status">${esc(PHmsg)}</p><div id="fres">${PHsrc==='doc'?phHTML():''}</div></section>
@@ -1103,6 +1104,9 @@ function bodyHTML(e){
   if(e.cat==='est')return `<p class="lbl">Quais casais estão dando o estudo bíblico?</p>${L.map((l,i)=>`<label class="step"><input type="checkbox" data-ld="${i}" ${e.leaders.includes(l)?'checked':''}> ${esc(l)}</label>`).join('')}<p class="lbl">Situação</p><label class="step"><input type="checkbox" id="ft" ${e.feito?'checked':''}> Estudo realizado</label>`;
   return '';
 }
+function mtWaText(m){const L=['*📋 Reunião — Ministério Ebenézer*',`📅 ${cap(fmtD(m.date))}`];if(m.time)L.push(`🕒 ${m.time}`);L.push(`📍 ${m.local||'Local a definir'}`);
+  if(m.pauta&&m.pauta.trim())L.push('','*Pauta*',m.pauta.trim());L.push('','_Agenda JA 2027_');return L.join('\n')}
+const mtWaBtn=m=>`<a class="wa mwa" href="https://wa.me/?text=${encodeURIComponent(mtWaText(m))}" target="_blank" rel="noopener">${WAI} Enviar no WhatsApp</a>`;
 function mtPh(id){const k='m'+id,ph=EVF[k]||[],n=ph.filter(phOk).length;
   return `<div class="evf">${ph.map((u,i)=>phOk(u)?`<div class="evt"><button class="evz" data-mz="${id}:${i}" aria-label="Ampliar foto ${i+1} da reunião"><img src="${u}" alt="Foto ${i+1} da reunião"></button><button data-mpx="${id}:${i}" aria-label="Remover foto ${i+1} da reunião">×</button></div>`:'').join('')}${n<3?`<label class="evadd">+ Foto da reunião<input type="file" accept="image/*" data-mp="${id}" hidden></label>`:''}</div><p class="calmsg" data-mmsg="${id}"></p>`}
 function mtPhUpd(id){document.querySelectorAll(`.mph[data-mid="${id}"]`).forEach(el=>el.innerHTML=mtPh(id))}
@@ -1160,7 +1164,9 @@ $('view').onclick=e=>{
       dlg.innerHTML=`<div class="dh" style="background:var(--navy)"><h2>Agendar reunião?</h2><p>${esc(fmtD(R.date))}${R.time?' às '+esc(R.time):''}</p></div><div class="db"><div class="s">Local: ${esc(R.local||'a definir')}${R.pauta?'<br>Pauta: '+esc(R.pauta):''}</div>${ex?'<p class="s">Já existe uma reunião nesta data. Ela será atualizada.</p>':''}<div class="acts"><button id="an">Não</button><button class="pri" id="ay">Sim, agendar</button></div></div>`;
       $('an').onclick=()=>dlg.close();
       $('ay').onclick=()=>{const m={id:ex?ex.id:Date.now(),date:R.date,time:R.time||'',local:R.local||'',pauta:R.pauta||''};if(ex)Object.assign(ex,m);else MT.push(m);save();
-        AGMSG=`Reunião agendada: ${fmtD(R.date)}${R.time?' às '+R.time:''}. Ela já aparece no calendário.`;dlg.close();render()};
+        AGMSG=`Reunião agendada: ${fmtD(R.date)}${R.time?' às '+R.time:''}. Ela já aparece no calendário.`;render();
+        dlg.innerHTML=`<div class="dh" style="background:var(--navy)"><h2>Reunião agendada ✓</h2><p>${esc(cap(fmtD(m.date)))}${m.time?' às '+esc(m.time):''}</p></div><div class="db"><p class="s" style="margin:0">Ela já aparece no calendário. Quer avisar o grupo?</p><div class="shb">${mtWaBtn(m)}<button class="calb" id="mcp" style="grid-column:1/-1">Copiar texto para colar no grupo</button></div><p class="calmsg" id="mcpm"></p><div class="acts"><button id="mok">Fechar</button></div></div>`;
+        $('mok').onclick=()=>dlg.close();$('mcp').onclick=async()=>{$('mcpm').textContent=await copiar(mtWaText(m))?'Texto copiado. Abra o grupo no WhatsApp e cole na conversa.':'Não consegui copiar aqui. Use o botão verde do WhatsApp.'};$('mok').focus()};
       dlg.showModal();$('ay').focus();return}
     if(a==='editT'){editT=T.map(x=>[x[0],x[1],x[1]]);editPh={};return render()}
     if(a==='addT'){editT.push(['','','']);render();const ins=document.querySelectorAll('[data-tf]');if(ins.length)ins[ins.length-1].focus();return}
@@ -1212,7 +1218,7 @@ function dayClick(date){
   const evs=vis().filter(e=>covers(e,date)),ns=R.notes.filter(n=>n.date===date),mts=MT.filter(x=>x.date===date),d=dt(date),lbl=`${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`;
   if(evs.length===1&&!ns.length&&!mts.length)return open(evs[0].id);
   dlg.onchange=null;
-  const mtH=mts.map(x=>`<div class="dn" style="border-style:solid;border-color:#F5C210;background:#fff8dc;color:#231A1A"><small style="color:#6d625c">Reunião agendada</small><p><b>${x.time?esc(x.time)+' · ':''}${esc(x.local||'Local a definir')}</b>${x.pauta?'\n'+esc(x.pauta):''}</p><p class="lbl" style="margin:8px 0 6px">Registro da reunião</p><div class="mph" data-mid="${x.id}">${mtPh(x.id)}</div></div>`).join('');
+  const mtH=mts.map(x=>`<div class="dn" style="border-style:solid;border-color:#F5C210;background:#fff8dc;color:#231A1A"><small style="color:#6d625c">Reunião agendada</small><p><b>${x.time?esc(x.time)+' · ':''}${esc(x.local||'Local a definir')}</b>${x.pauta?'\n'+esc(x.pauta):''}</p><p class="lbl" style="margin:8px 0 6px">Registro da reunião</p><div class="mph" data-mid="${x.id}">${mtPh(x.id)}</div>${mtWaBtn(x)}</div>`).join('');
   const notesH=mtH+(ns.length?`<p class="lbl">Anotaç${ns.length>1?'ões':'ão'}</p>${ns.map(n=>`<div class="dn"><small>registrada em ${esc(n.when)}</small><p>${esc(n.txt)}</p></div>`).join('')}`:'');
   const xt=ns.length+mts.length;
   if(!evs.length){
