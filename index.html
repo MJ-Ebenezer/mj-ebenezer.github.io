@@ -1090,7 +1090,7 @@ function slide(dir){const r=route();if(!(r in st)||SLIDING)return;const V=$('vie
   V.addEventListener('click',e=>{if(SUPP){e.stopPropagation();e.preventDefault()}},true);
   document.addEventListener('keydown',e=>{if(dlg.open||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;if(e.key==='ArrowLeft')slide(-1);else if(e.key==='ArrowRight')slide(1)});
 }
-addEventListener('hashchange',render);
+addEventListener('hashchange',()=>{const d=takeDay();render();if(d)openDay(d)});
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;off.has(c)?off.delete(c):off.add(c);render()};
 const dlg=$('dlg');
 
@@ -1105,7 +1105,7 @@ function bodyHTML(e){
   return '';
 }
 function mtWaText(m){const L=['*📋 Reunião — Ministério Ebenézer*',`📅 ${cap(fmtD(m.date))}`];if(m.time)L.push(`🕒 ${m.time}`);L.push(`📍 ${m.local||'Local a definir'}`);
-  if(m.pauta&&m.pauta.trim())L.push('','*Pauta*',m.pauta.trim());L.push('','_Agenda JA 2027_');return L.join('\n')}
+  if(m.pauta&&m.pauta.trim())L.push('','*Pauta*',m.pauta.trim());L.push('',`🔗 Ver na agenda: ${APP_URL}#dia=${m.date}`,'','_Agenda JA 2027_');return L.join('\n')}
 const mtWaBtn=m=>`<a class="wa mwa" href="https://wa.me/?text=${encodeURIComponent(mtWaText(m))}" target="_blank" rel="noopener">${WAI} Enviar no WhatsApp</a>`;
 function mtPh(id){const k='m'+id,ph=EVF[k]||[],n=ph.filter(phOk).length;
   return `<div class="evf">${ph.map((u,i)=>phOk(u)?`<div class="evt"><button class="evz" data-mz="${id}:${i}" aria-label="Ampliar foto ${i+1} da reunião"><img src="${u}" alt="Foto ${i+1} da reunião"></button><button data-mpx="${id}:${i}" aria-label="Remover foto ${i+1} da reunião">×</button></div>`:'').join('')}${n<3?`<label class="evadd">+ Foto da reunião<input type="file" accept="image/*" data-mp="${id}" hidden></label>`:''}</div><p class="calmsg" data-mmsg="${id}"></p>`}
@@ -1214,6 +1214,8 @@ function newAct(pre){
     save();st.mes=dt(date).getMonth();dlg.close();if(location.hash!=='#mes')location.hash='mes';render();open(id)};
   dlg.showModal();
 }
+function takeDay(){const m=location.hash.match(/^#dia=(2027-\d\d-\d\d)$/);if(!m)return null;st.mes=+m[1].slice(5,7)-1;st.trimestre=Math.floor(st.mes/3);st.semestre=Math.floor(st.mes/6);try{history.replaceState(null,'',location.pathname+location.search+'#mes')}catch(e){location.hash='mes'}return m[1]}
+function openDay(d){if(!d)return;if(dlg.open)dlg.close();dayClick(d)}
 function dayClick(date){
   const evs=vis().filter(e=>covers(e,date)),ns=R.notes.filter(n=>n.date===date),mts=MT.filter(x=>x.date===date),d=dt(date),lbl=`${DL[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`;
   if(evs.length===1&&!ns.length&&!mts.length)return open(evs[0].id);
@@ -1229,7 +1231,7 @@ function dayClick(date){
   dlg.onclick=ev=>{const b=ev.target.closest('[data-id]');if(b){dlg.close();open(b.dataset.id)}};
   $('dc').onclick=()=>dlg.close();dlg.showModal();
 }
-const today=new Date();if(today.getFullYear()===Y)st.mes=today.getMonth();
+const today=new Date();if(today.getFullYear()===Y)st.mes=today.getMonth();const PDAY=takeDay();
 st.trimestre=Math.floor(st.mes/3);st.semestre=Math.floor(st.mes/6);
 if(!window.claude){const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SRc){let rec=null,on=false;DICT={start(){return new Promise((res,rej)=>{try{rec=new SRc();rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;
@@ -1255,7 +1257,7 @@ else{
   render();
   (async()=>{
     if(PIN){const {data}=await sb.rpc('admin_check',{pin:PIN});ADMIN=!!data;if(!data){PIN='';try{localStorage.removeItem('ebzPin')}catch(e){}}}
-    admLabel();await cloudLoad(true);render();
+    admLabel();await cloudLoad(true);render();{let sn=false;try{sn=!!localStorage.getItem('ebzWelcome')}catch(e){}if(PDAY&&sn&&!dlg.open)openDay(PDAY)}
     sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
       if(p.eventType==='DELETE')ingest([{id:p.old.id,_deleted:true}]);else{if(p.new.id&&p.new.id.startsWith('evf:'))EVTS.set(p.new.id,p.new.updated_at);ingest([p.new])}softRender()}).subscribe();
     setInterval(()=>{if(!document.hidden)cloudLoad(false).then(ok=>{if(ok)softRender()})},30000);
@@ -1265,7 +1267,7 @@ else{
   })();
 }
 $('helpBtn').onclick=boasVindas;
-{let seen=false;try{seen=!!localStorage.getItem('ebzWelcome')}catch(e){}if(!seen)setTimeout(boasVindas,400);else introAuto()}
+{let seen=false;try{seen=!!localStorage.getItem('ebzWelcome')}catch(e){}if(!seen)setTimeout(boasVindas,400);else{introAuto();if(PDAY&&!window.SUPA)setTimeout(()=>openDay(PDAY),200)}}
 }
 </script>
 <script>
