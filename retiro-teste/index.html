@@ -513,7 +513,7 @@ function drawPag(){
   $('l-ap').hidden=!apoio;$('v-ap').textContent='− '+real(somaB()-si);
   $('l-do').hidden=!vDoa();$('v-do').textContent=real(vDoa());
   $('cx-ap').hidden=comem().length<2;$('b-ap').setAttribute('aria-pressed',apoio);
-  $('b-ap').textContent=apoio?'Apoio de 50% aplicado':'Preciso de apoio da igreja?';
+  $('b-ap').textContent=apoio?'Apoio de 50% aplicado':'Preciso de apoio da igreja!🙏🏻';
   $('t-ap').textContent=apoio?'De '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição.';
   mostraDoa();
   const c=pessoas.filter(p=>valB(p)===INSC.completo).length,b=pessoas.filter(p=>valB(p)===INSC.sabado).length;
@@ -568,7 +568,7 @@ for(const b of document.querySelectorAll('[data-px]'))b.onclick=async()=>{
   catch{t.value=c;t.hidden=false;t.focus();t.select();avisa(b,'Copie o código abaixo','Copiar Pix com valor')}
 };
 
-$('b-ap').onclick=()=>{apoio=!apoio;drawPag();guarda()};
+$('b-ap').onclick=()=>{apoio=!apoio;drawPag();guarda();if(apoio){toca(preparaSom());confete()}};
 // Aceita 40, 40,00, 40.00 e 1.000,00
 const centavos=t=>{
   t=t.replace(/[^\d.,]/g,'');const m=/^(.*)[.,](\d{1,2})$/.exec(t);
