@@ -201,7 +201,7 @@ label.f input[aria-invalid=true]{border-color:var(--err);border-width:2px}
   <section class="sheet" data-e="4" hidden>
     <h2 tabindex="-1">Resumo</h2>
     <ul id="rs"></ul>
-    <div class="ln" id="l-ap" hidden><span>Apoio da igreja, 50% da inscrição</span><span id="v-ap"></span></div>
+    <div class="ln" id="l-ap" hidden><span>Apoio da igreja, 50% do retiro completo</span><span id="v-ap"></span></div>
     <div class="ln" id="l-do" hidden><span>Doação de padrinho</span><span id="v-do"></span></div>
     <div class="tg"><span>Valor total</span><span class="val" id="vt"></span></div>
     <p id="nada" hidden>Não há nada a pagar. É só enviar a inscrição.</p>
@@ -444,7 +444,9 @@ const tp=p=>isento(p)?'isento':p.tipo;
 const okMem=p=>p.mem||(crianca(p)&&pessoas.some(o=>o.mem&&!crianca(o)));
 let apoio=false,doa={on:false,v:0};
 const valB=p=>isento(p)?0:p.so?INSC.sabado:INSC.completo;
-const valI=p=>apoio?valB(p)/2:valB(p);
+// O apoio de 50% vale só para quem vai ao retiro completo
+const valI=p=>apoio&&!p.so?valB(p)/2:valB(p);
+const podeApoio=()=>comem().length>1&&comem().some(p=>!p.so);
 const somaB=()=>pessoas.reduce((t,p)=>t+valB(p),0);
 const vDoa=()=>doa.on?doa.v:0;
 const somaI=()=>pessoas.reduce((t,p)=>t+valI(p),0);
@@ -504,7 +506,7 @@ $('descr').addEventListener('input',()=>{pessoas[vez].out=$('descr').value;if($(
 
 const linha=(a,b)=>{const d=el('div',el('span',a),el('span',b));d.className='ln';return d};
 function drawPag(){
-  if(comem().length<2)apoio=false;
+  if(!podeApoio())apoio=false;
   const n=pessoas.length,a=temA(),si=somaI(),q=pessoas.filter(p=>valA(p)),tot=si+somaA();
   $('rs').replaceChildren(...pessoas.map(p=>el('li',el('b',p.nome.trim()+(crianca(p)?' (criança)':'')),
     linha('Inscrição'+(p.so?', só sábado':', retiro completo'),isento(p)?'Isento':real(valB(p))),
@@ -512,9 +514,9 @@ function drawPag(){
   $('vt').textContent=real(tot+vDoa());
   $('l-ap').hidden=!apoio;$('v-ap').textContent='− '+real(somaB()-si);
   $('l-do').hidden=!vDoa();$('v-do').textContent=real(vDoa());
-  $('cx-ap').hidden=comem().length<2;$('b-ap').setAttribute('aria-pressed',apoio);
+  $('cx-ap').hidden=!podeApoio();$('b-ap').setAttribute('aria-pressed',apoio);
   $('b-ap').textContent=apoio?'Apoio de 50% aplicado':'Preciso de apoio da igreja!🙏🏻';
-  $('t-ap').textContent=apoio?'De '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição.';
+  $('t-ap').textContent=apoio?'De '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição do retiro completo.';
   mostraDoa();
   const c=pessoas.filter(p=>valB(p)===INSC.completo).length,b=pessoas.filter(p=>valB(p)===INSC.sabado).length;
   $('vi').textContent=real(si);
@@ -674,10 +676,10 @@ $('form').onsubmit=async e=>{
   const pg=pessoas.filter(p=>valA(p));
   $('mig').hidden=!paga;
   if(paga)$('migl').href='https://wa.me/5593991192678?text='+encodeURIComponent('Olá, Miguel! Fiz o Pix da alimentação do Retiro Espiritual AJAU 2027.\n'+pg.map(p=>`${p.nome.trim()} (${faixa(p)}): ${txtA(p)}, ${real(valA(p))}`).join('\n')+(pessoas.some(isento)?'\nIsentos até 5 anos: '+Q(pessoas.filter(isento).map(p=>p.nome.trim())):'')+`\nTotal: ${real(somaA())}\nComprovante: ${API?link:'(na versão final, o link entra aqui)'}`);
-  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:apoio&&valB(p)>0,so:p.so,insc:valI(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:valI(p)?files.insc:null,alim:valA(p)?files.alim:null}});
+  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:valI(p)?files.insc:null,alim:valA(p)?files.alim:null}});
   if(!API&&vDoa())doacoes.push({nome:pessoas[0].nome.trim(),valor:vDoa(),arq:{doa:files.doa}});
   $('fn').textContent=primeiro(pessoas[0]);
-  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),['Valor total',real(somaI()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
+  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição do retiro completo, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),['Valor total',real(somaI()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
   $('form').hidden=true;$('fim').hidden=false;$('fim').focus();$('fim').scrollIntoView({block:'start'});
   toca(som);confete();
   limpa();idEnvio=crypto.randomUUID();
@@ -781,7 +783,7 @@ async function carregaLista(){
   const d=await chama('/lista',{},token);
   gente.length=doacoes.length=0;
   for(const x of d.pessoas){
-    const p={...x,cpf:mask.cpf(x.cpf),m:x.out?[...x.m,'m-out']:x.m,ap:x.ap&&x.insc>0};
+    const p={...x,cpf:mask.cpf(x.cpf),m:x.out?[...x.m,'m-out']:x.m,ap:x.insc>0&&x.insc<(x.so?INSC.sabado:INSC.completo)};
     gente.push({...p,ref:refs(p),nOut:nOut(p),qtd:nRef(p),faixa:faixa(p)});
   }
   doacoes.push(...d.doacoes);
