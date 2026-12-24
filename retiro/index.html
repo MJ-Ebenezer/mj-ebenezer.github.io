@@ -380,7 +380,7 @@ function check(p,c){
 const campo=(p,c,rot,at)=>`<label class="f">${rot}<input id="${c}-${p.id}" ${at} aria-describedby="e-${c}-${p.id}"><span class="e" id="e-${c}-${p.id}"></span></label>`;
 const mostraFaixa=p=>{
   const i=isento(p);
-  $('fa-'+p.id).textContent=dataOk(p.nasc)?(i?'Até 5 anos: isento de inscrição e alimentação. Os dados são só para o seguro.':crianca(p)?'Criança até 12 anos: alimentação com valor infantil':'Alimentação com valor de adulto'):'';
+  $('fa-'+p.id).textContent=dataOk(p.nasc)?(i?'Até 5 anos: isento de inscrição e alimentação. Paga só o seguro.':crianca(p)?'Criança até 12 anos: alimentação com valor infantil':'Alimentação com valor de adulto'):'';
 };
 function drawLista(){
   const um=pessoas.length===1;
@@ -408,7 +408,7 @@ function drawPart(){
     const i=isento(p);
     $('lg-'+p.id).textContent=p.nome.trim()+(i?' (isento até 5 anos)':'');
     $('vc-'+p.id).textContent=i?'Isento':real(INSC.completo);$('vs-'+p.id).textContent=i?'Isento':real(INSC.sabado);
-    if(!i){$('sc-'+p.id).textContent='+ seguro '+real(SEGURO.completo);$('ss-'+p.id).textContent='+ seguro '+real(SEGURO.sabado)}
+    {$('sc-'+p.id).textContent='+ seguro '+real(SEGURO.completo);$('ss-'+p.id).textContent='+ seguro '+real(SEGURO.sabado)}
     const c=$('par-c-'+p.id),b=$('par-s-'+p.id);
     c.checked=!p.so;b.checked=p.so;
     c.onchange=()=>{p.so=false;guarda()};
@@ -458,9 +458,9 @@ const valI=p=>apoio&&!p.so?valB(p)/2:valB(p);
 const podeApoio=()=>comem().length>1&&comem().some(p=>!p.so);
 const somaB=()=>pessoas.reduce((t,p)=>t+valB(p),0);
 const vDoa=()=>doa.on?doa.v:0;
-// Seguro de Vida Plano III: entra sozinho para cada pagante e não recebe o desconto do apoio
+// Seguro de Vida Plano III: entra sozinho para cada pessoa, inclusive criança isenta, e não recebe o desconto do apoio
 const SEGURO={completo:402,sabado:67};
-const valS=p=>isento(p)?0:p.so?SEGURO.sabado:SEGURO.completo;
+const valS=p=>p.so?SEGURO.sabado:SEGURO.completo;
 const somaS=()=>pessoas.reduce((t,p)=>t+valS(p),0);
 const somaI=()=>pessoas.reduce((t,p)=>t+valI(p),0);
 const comem=()=>pessoas.filter(p=>!isento(p));
@@ -539,12 +539,12 @@ function drawPag(){
   mostraDoa();
   const c=pessoas.filter(p=>valB(p)===INSC.completo).length,b=pessoas.filter(p=>valB(p)===INSC.sabado).length;
   $('vi').textContent=real(si+ss);
-  $('vid').textContent=[c&&`${c} ${c>1?'inscrições':'inscrição'} do retiro completo`,b&&`${b} só sábado`].filter(Boolean).join(' e ')+(ss?', com '+real(ss)+' de seguro':'');
+  $('vid').textContent=[c&&`${c} ${c>1?'inscrições':'inscrição'} do retiro completo`,b&&`${b} só sábado`].filter(Boolean).join(' e ')+(si?', com '+real(ss)+' de seguro':'Só o Seguro de Vida Plano III');
   $('va').textContent=real(somaA());$('vd').textContent=q.length>1?`Alimentação de ${q.length} pessoas`:q.length?(n>1?'Alimentação de '+primeiro(q[0]):txtA(q[0])):'';
-  $('pixb').hidden=!a;$('pixa').hidden=!si;
-  document.querySelector('[data-u=alim]').hidden=!a;document.querySelector('[data-u=insc]').hidden=!si;
+  $('pixb').hidden=!a;$('pixa').hidden=!(si+ss);
+  document.querySelector('[data-u=alim]').hidden=!a;document.querySelector('[data-u=insc]').hidden=!(si+ss);
   $('s-pix').hidden=!tot;$('s-comp').hidden=!tot&&!vDoa();$('nada').hidden=!!tot;
-  $('pt').textContent=(a&&si?'São dois Pix, um para cada chave. ':'')+'Copie, abra o app do seu banco, escolha Pix Copia e Cola e cole. O valor já vai preenchido.';
+  $('pt').textContent=(a&&si+ss?'São dois Pix, um para cada chave. ':'')+'Copie, abra o app do seu banco, escolha Pix Copia e Cola e cole. O valor já vai preenchido.';
   for(const k in PIX)$('cod-'+k).hidden=true;
   $('e-arq').textContent='';
 }
@@ -697,7 +697,7 @@ $('form').onsubmit=async e=>{
     if(semDia)$('m-sa').focus();else if(semDescr)$('descr').focus();else if(semQ)$('qs').querySelector('button:not(:disabled)').focus();else{const k=proximo(vez,1);if(k<0)vai(4);else{vez=k;vai(3)}}
     return;
   }
-  const paga=temA(),pagaI=somaI()>0,usa={insc:pagaI,alim:paga,doa:vDoa()>0},falta=['insc','alim','doa'].filter(k=>usa[k]&&!files[k]);
+  const paga=temA(),pagaI=somaI()+somaS()>0,usa={insc:pagaI,alim:paga,doa:vDoa()>0},falta=['insc','alim','doa'].filter(k=>usa[k]&&!files[k]);
   if(doa.on&&!doa.v){$('e-doa').textContent='Digite o valor da doação ou desmarque Quero apoiar.';$('d-valor').focus();return}
   $('e-arq').textContent=falta.length?'Falta anexar: '+falta.map(k=>NOMES[k].toLowerCase()).join(' e ')+'.':'';
   if(falta.length){$('file-'+falta[0]).focus();return}
@@ -713,10 +713,10 @@ $('form').onsubmit=async e=>{
   $('mig').hidden=!paga;
   $('gru').hidden=!grupo;if(grupo)$('grul').href=grupo;
   if(paga)$('migl').href='https://wa.me/5593991192678?text='+encodeURIComponent('Olá, Miguel! Fiz o Pix da alimentação do Retiro Espiritual AJAU 2027.\n'+pg.map(p=>`${p.nome.trim()} (${faixa(p)}): ${txtA(p)}, ${real(valA(p))}`).join('\n')+(pessoas.some(isento)?'\nIsentos até 5 anos: '+Q(pessoas.filter(isento).map(p=>p.nome.trim())):'')+`\nTotal: ${real(somaA())}\nComprovante: ${API?link:'(na versão final, o link entra aqui)'}`);
-  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),seg:valS(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:valI(p)?files.insc:null,alim:valA(p)?files.alim:null}});
+  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),seg:valS(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:files.insc,alim:valA(p)?files.alim:null}});
   if(!API&&vDoa())doacoes.push({nome:pessoas[0].nome.trim(),valor:vDoa(),arq:{doa:files.doa}});
   $('fn').textContent=primeiro(pessoas[0]);
-  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição do retiro completo, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),...(somaS()?[['Seguro de Vida Plano III',real(somaS())]]:[]),['Valor total',real(somaI()+somaS()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
+  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação, paga só o seguro':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição do retiro completo, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),...(somaS()?[['Seguro de Vida Plano III',real(somaS())]]:[]),['Valor total',real(somaI()+somaS()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
   $('form').hidden=true;$('fim').hidden=false;$('fim').focus();$('fim').scrollIntoView({block:'start'});
   toca(som);confete();
   limpa();idEnvio=crypto.randomUUID();
@@ -796,10 +796,10 @@ const gente=[
 const conta=l=>{const c=l.filter(p=>p.faixa!=='Adulto').length,a=l.length-c;return l.length+(l.length?` (${a} ${a===1?'adulto':'adultos'}, ${c} ${c===1?'criança':'crianças'})`:'')};
 const doacoes=[{nome:'Rafael Exemplo Costa',valor:3000}];
 const pagina=API?location.origin+location.pathname:'';
-const compTxt=(p,k)=>!(k==='insc'?p.insc:p.valor)?'Isento':API?{content:'Abrir comprovante',url:pagina+'?ver='+p.g+'-'+k,styles:{textColor:[23,103,189]}}:p.arq?.[k]?'Anexado (o link entra na versão final)':'Exemplo, sem arquivo';
+const compTxt=(p,k)=>!(k==='insc'?p.insc||p.seg:p.valor)?'Isento':API?{content:'Abrir comprovante',url:pagina+'?ver='+p.g+'-'+k,styles:{textColor:[23,103,189]}}:p.arq?.[k]?'Anexado (o link entra na versão final)':'Exemplo, sem arquivo';
 if(API){gente.length=0;doacoes.length=0}
 function verComp(p,k){
-  if(!(k==='insc'?p.insc:p.valor))return el('span','Isento');
+  if(!(k==='insc'?p.insc||p.seg:p.valor))return el('span','Isento');
   const a=p.arq?.[k]; if(!a&&!API)return el('span','Sem arquivo');
   const b=el('button','Ver arquivo');b.type='button';b.className='vc';b.setAttribute('aria-label','Ver comprovante de '+p.nome);
   b.onclick=()=>{
