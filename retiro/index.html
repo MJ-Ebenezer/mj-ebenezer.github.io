@@ -251,6 +251,7 @@ label.f input[aria-invalid=true]{border-color:var(--err);border-width:2px}
 <style>
 .fim{text-align:center;justify-items:center}.fim svg{width:150px;height:auto}
 .fim dl{width:100%;margin:0;display:grid;gap:10px;text-align:left}.fim dt{color:var(--mute);font-size:15px}.fim dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.fim .ok{opacity:.75}#volte{font-size:15px;color:var(--mute)}
 .gru{width:100%;background:var(--sun);border-radius:16px;padding:22px 18px;display:grid;gap:10px;animation:surge .5s cubic-bezier(.2,1.4,.4,1) 1.2s both}.gru p{font-size:18px;font-weight:600}
 .gru .btn{background:#0f7a43;color:#fff;gap:10px;min-height:60px;font-size:19px}.gru svg{width:24px;height:24px;flex:none}.gru h3{font-size:30px!important}
 @keyframes surge{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
@@ -261,8 +262,9 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
   <svg viewBox="0 0 182 56" aria-hidden="true"><use href="#p1"/><use href="#p2" x="26"/><use href="#p1" x="52"/><use href="#p2" x="78"/><use href="#p1" x="104"/><use href="#p2" x="130"/><use href="#p1" x="156"/></svg>
   <h2>Tudo certo, <span id="fn"></span>!</h2>
   <p id="ftx">Esta é a tela que a pessoa verá ao concluir. Na prévia, a inscrição não foi enviada e o link do comprovante ainda não existe.</p>
-  <div class="gru" id="gru" hidden><h3>Grupo dos inscritos</h3><p>Entre para receber informações.</p><a class="btn" id="grul" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.500 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Entrar no grupo</a></div>
-  <div class="zap" id="mig" hidden><h3>Envie o comprovante ao Miguel</h3><p>A mensagem já vai pronta, com o link do comprovante. É só tocar em enviar no WhatsApp.</p><a class="btn" id="migl" target="_blank" rel="noopener" href="https://wa.me/5593991192678">Enviar pelo WhatsApp</a></div>
+  <div class="gru" id="gru" hidden><h3 id="h-gru">Grupo dos inscritos</h3><p>Entre para receber informações.</p><a class="btn" id="grul" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.500 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Entrar no grupo</a></div>
+  <div class="zap" id="mig" hidden><h3 id="h-mig">Envie o comprovante ao Miguel</h3><p>A mensagem já vai pronta, com o link do comprovante. É só tocar em enviar no WhatsApp.</p><a class="btn" id="migl" target="_blank" rel="noopener" href="https://wa.me/5593991192678">Enviar pelo WhatsApp</a></div>
+  <p id="volte" hidden>Depois do WhatsApp, volte a esta página. Se ela fechar, abra o link da inscrição de novo: estes botões continuam aqui por 24 horas.</p>
   <dl id="res"></dl>
   <button type="button" id="again">Fazer outra inscrição</button>
 </section>
@@ -676,6 +678,54 @@ async function envia(usa){
   return chama('/inscrever',d);
 }
 let enviando=false;
+// Mensagem do Miguel: um bloco por pessoa, com linha em branco entre elas
+function textoMiguel(pg,link){
+  const EMO={cafe:'☕',almoco:'🍛',jantar:'🍲'},ma=t=>t[0].toUpperCase()+t.slice(1);
+  const bloco=p=>{
+    const l=[(crianca(p)?'🧒':'👤')+' *'+p.nome.trim()+'*',crianca(p)?'Criança até 12 anos':'Adulto'];
+    if(p.tipo==='comp')l.push('🍽️ Combo 13 refeições');
+    else{
+      for(const x of REF)if(p.m.includes(x[2]))l.push(EMO[x[3]]+' '+ma(x[0]));
+      if(temOut(p)){
+        l.push('📝 Outros: '+p.out.trim());
+        for(const [k,n] of TIPOS)if(p.q[k])l.push('      '+EMO[k]+' '+p.q[k]+'x '+n);
+      }
+    }
+    return l.concat('💰 '+real(valA(p))).join('\n');
+  };
+  const is=pessoas.filter(isento);
+  return [
+    '🏕️ *RETIRO ESPIRITUAL AJAU 2027*',
+    'Olá, Miguel! Fiz o Pix da alimentação. 🙏',
+    ...pg.map(bloco),
+    ...(is.length?['👶 *Isentos, até 5 anos*\n'+is.map(p=>p.nome.trim()).join('\n')]:[]),
+    '✅ *TOTAL: '+real(somaA())+'*',
+    '📎 *Comprovante:*\n'+(API?link:'(na versão final, o link entra aqui)')
+  ].join('\n\n');
+}
+// Guarda a tela final neste aparelho por 24 horas: quem sai para o WhatsApp volta e encontra os botões
+const FIM='retiro-fim';
+const guardaFim=d=>{try{d?localStorage.setItem(FIM,JSON.stringify(d)):localStorage.removeItem(FIM)}catch{}};
+const leFim=()=>{try{const d=JSON.parse(localStorage.getItem(FIM));return d&&Date.now()-d.em<864e5?d:null}catch{return null}};
+function pintaFim(d){
+  $('mig').hidden=!d.mig;if(d.mig)$('migl').href=d.mig;
+  $('gru').hidden=!d.gru;if(d.gru)$('grul').href=d.gru;
+  $('mig').classList.toggle('ok',!!d.foiMig);$('gru').classList.toggle('ok',!!d.foiGru);
+  $('h-mig').textContent=d.foiMig?'Miguel: WhatsApp aberto ✓':'Envie o comprovante ao Miguel';
+  $('migl').textContent=d.foiMig?'Abrir de novo':'Enviar pelo WhatsApp';
+  $('h-gru').textContent=d.foiGru?'Grupo: convite aberto ✓':d.foiMig?'Agora entre no grupo dos inscritos':'Grupo dos inscritos';
+  $('volte').hidden=!d.mig&&!d.gru;
+}
+for(const [b,k] of [['migl','foiMig'],['grul','foiGru']])$(b).addEventListener('click',()=>{
+  const d=leFim();if(!d)return;d[k]=true;guardaFim(d);setTimeout(()=>pintaFim(d),600);
+});
+function reabreFim(){
+  const d=leFim();if(!d)return;
+  $('fn').textContent=d.nome;$('res').replaceChildren();pintaFim(d);
+  $('form').hidden=true;$('fim').hidden=false;
+  if(!/^#(lideranca$|ver-)/.test(location.hash))setTimeout(()=>$('fim').scrollIntoView({block:'start'}),50);
+}
+document.querySelector('.go').addEventListener('click',e=>{if(!$('fim').hidden){e.preventDefault();$('again').click()}});
 $('form').onsubmit=async e=>{
   e.preventDefault();
   if(etapa===1){
@@ -711,8 +761,8 @@ $('form').onsubmit=async e=>{
   }
   const pg=pessoas.filter(p=>valA(p));
   $('mig').hidden=!paga;
-  $('gru').hidden=!grupo;if(grupo)$('grul').href=grupo;
-  if(paga)$('migl').href='https://wa.me/5593991192678?text='+encodeURIComponent('Olá, Miguel! Fiz o Pix da alimentação do Retiro Espiritual AJAU 2027.\n'+pg.map(p=>`${p.nome.trim()} (${faixa(p)}): ${txtA(p)}, ${real(valA(p))}`).join('\n')+(pessoas.some(isento)?'\nIsentos até 5 anos: '+Q(pessoas.filter(isento).map(p=>p.nome.trim())):'')+`\nTotal: ${real(somaA())}\nComprovante: ${API?link:'(na versão final, o link entra aqui)'}`);
+  const fimD={em:Date.now(),nome:primeiro(pessoas[0]),mig:paga?$('migl').href:'',gru:grupo||''};guardaFim(fimD);pintaFim(fimD);
+  if(paga)$('migl').href='https://wa.me/5593991192678?text='+encodeURIComponent(textoMiguel(pg,link));
   if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),seg:valS(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:files.insc,alim:valA(p)?files.alim:null}});
   if(!API&&vDoa())doacoes.push({nome:pessoas[0].nome.trim(),valor:vDoa(),arq:{doa:files.doa}});
   $('fn').textContent=primeiro(pessoas[0]);
@@ -969,10 +1019,11 @@ function rota(){
   if(mudou){scrollTo(0,0);if(a)$('adm').querySelector('h1').focus({preventScroll:true})}
 }
 addEventListener('hashchange',rota);rota();
-$('again').onclick=()=>{$('fim').hidden=true;$('form').hidden=false;vai(1)};
+$('again').onclick=()=>{guardaFim(null);$('fim').hidden=true;$('form').hidden=false;vai(1)};
 function comeca(d){
   if(d?.pessoas?.length){pessoas=d.pessoas.map(p=>({...p,q:p.q||{},so:!!p.so,mem:!!p.mem}));seq=d.seq;vez=Math.min(d.vez,pessoas.length-1);apoio=!!d.apoio;reserv=apoio?nCheio():0;if(d.doa)doa=d.doa;if(doa.v)$('d-valor').value=(doa.v/100).toFixed(2).replace('.',',')}
   drawLista();vai(d?.pessoas?.length?d.etapa:1,false);
+  if(!d?.pessoas?.some(p=>p.nome))reabreFim();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(comeca):comeca(window.claude?.hot?.data);
 }
