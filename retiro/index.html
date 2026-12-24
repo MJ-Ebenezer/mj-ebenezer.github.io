@@ -109,10 +109,10 @@ label.f input[aria-invalid=true]{border-color:var(--err);border-width:2px}
 .mk input{position:relative;width:17px;height:17px;margin:0;accent-color:var(--blue);flex:none}.mk:has(:checked){border-color:var(--blue);background:#eef5fd}
 #lista .poxa{margin:0;background:#fdf0c0;border-radius:12px;padding:14px 16px;font-weight:600;font-size:18px;line-height:1.35}
 #part{display:grid;gap:22px}#part fieldset+fieldset{border-top:1px solid var(--line);padding-top:20px}#part legend{float:left;width:100%;font-weight:600;font-size:19px;padding:0;overflow-wrap:anywhere}
-#sd{border:0;border-radius:20px;padding:0;width:min(440px,92vw);color:var(--ink);overflow:hidden}#sd::backdrop{background:rgba(30,20,20,.78)}
+#sd,#rc{border:0;border-radius:20px;padding:0;width:min(440px,92vw);color:var(--ink);overflow:hidden}#sd::backdrop,#rc::backdrop{background:rgba(30,20,20,.78)}
 #sd svg{display:block;width:100%;height:auto;background:linear-gradient(#ffeeb0,#F5C210)}
-#sd form{padding:20px;display:grid;gap:12px}#sd h3{font-size:29px}
-#sd button{width:100%}#sd .fica{background:var(--sun);color:var(--ink);font-size:18px;min-height:56px}#sd .segue{background:none;border:1.5px solid #a8978a;color:var(--ink)}
+#sd form,#rc form{padding:20px;display:grid;gap:12px}#sd h3,#rc h3{font-size:29px}
+#sd button,#rc button{width:100%}#sd .fica,#rc .fica{background:var(--sun);color:var(--ink);font-size:18px;min-height:56px}#sd .segue,#rc .segue{background:none;border:1.5px solid #a8978a;color:var(--ink)}
 .cab{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .cab .rm{flex:none}
 .mais{background:none;color:#fff;border:2px dashed #d8c4bb;width:100%;min-height:58px;font-size:18px}
@@ -338,6 +338,7 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
 <p>O retiro vai de sexta a terça. São cinco dias para se reconectar com Deus e com os amigos, e a sua presença faz falta em cada um deles.</p>
 <p id="sd-v"><b>Com só <span id="sd-d"></span> a mais, já com o seguro, você participa do retiro inteiro.</b></p>
 <button class="fica" value="fica">Quero o retiro completo</button><button class="segue" value="seguir">Seguir só no sábado</button></form></dialog>
+<dialog id="rc" aria-labelledby="rc-h"><form method="dialog"><h3 id="rc-h">Recuperar dados preenchidos?</h3><p id="rc-t"></p><button class="fica" value="sim">Continuar de onde parei</button><button class="segue" value="nao">Começar do zero</button></form></dialog>
 <dialog id="cd" aria-labelledby="ct"><h3 id="ct"></h3><p id="cs" role="status" style="margin-bottom:10px"></p><img id="ci" alt="Comprovante anexado"><a class="btn" id="cl" target="_blank" rel="noopener" style="margin-bottom:10px;width:100%;border:1.5px solid #a8978a;color:var(--ink)" hidden></a><form method="dialog"><button class="pdf">Fechar</button></form></dialog>
 <footer>Ministério Ebenézer, Igreja Central de Uruará<br><a href="#lideranca" id="lk">Área da liderança</a></footer>
 
@@ -451,6 +452,7 @@ const preco=p=>PRECO[crianca(p)?'crianca':'adulto'];
 const tp=p=>isento(p)?'isento':p.tipo;
 // Criança até 12 anos não precisa marcar quando vai com um adulto que é membro
 const okMem=p=>p.mem||(crianca(p)&&pessoas.some(o=>o.mem&&!crianca(o)));
+let idEnvio=crypto.randomUUID();
 let apoio=false,reserv=0,cabe=20,pedindo=false,msgAp='',verba=null;
 const nCheio=()=>pessoas.filter(p=>!isento(p)&&!p.so).length;
 let doa={on:false,v:0};
@@ -523,7 +525,7 @@ const linha=(a,b)=>{const d=el('div',el('span',a),el('span',b));d.className='ln'
 function drawPag(){
   if(apoio&&(!podeApoio()||reserv!==nCheio())){
     apoio=false;reserv=0;msgAp='A inscrição mudou. Toque de novo para pedir o apoio.';
-    if(API)chama('/apoio',{id:idEnvio,n:0}).catch(()=>{});
+    solta();
   }
   const n=pessoas.length,a=temA(),si=somaI(),ss=somaS(),q=pessoas.filter(p=>valA(p)),tot=si+ss+somaA();
   $('rs').replaceChildren(...pessoas.map(p=>el('li',el('b',p.nome.trim()+(crianca(p)?' (criança)':'')),
@@ -591,23 +593,33 @@ for(const b of document.querySelectorAll('[data-px]'))b.onclick=async()=>{
   catch{t.value=c;t.hidden=false;t.focus();t.select();avisa(b,'Copie o código abaixo','Copiar Pix com valor')}
 };
 
-$('b-ap').onclick=async()=>{
+// Retirar vale na hora; a reserva é liberada no servidor em segundo plano
+let tSolta;
+function solta(){if(!API)return;clearTimeout(tSolta);const id=idEnvio;tSolta=setTimeout(()=>chama('/apoio',{id,n:0},'',8000).catch(()=>{}),2000)}
+async function mudaApoio(quer,festa=true){
   if(pedindo)return;
-  const quer=!apoio,n=nCheio(),som=quer?preparaSom():null;
-  pedindo=true;msgAp='';$('b-ap').textContent=quer?'Verificando...':'Retirando...';
+  msgAp='';
+  if(!quer){apoio=false;reserv=0;solta();drawPag();guarda();return}
+  const n=nCheio(),som=festa?preparaSom():null,av=$('e-arq').textContent;
+  clearTimeout(tSolta);pedindo=true;$('b-ap').textContent='Verificando...';
   try{
-    if(API)await chama('/apoio',{id:idEnvio,n:quer?n:0});
-    else if(quer&&verbaPrevia()<n)throw new Error('O valor separado para o apoio da igreja já foi todo usado.');
-    apoio=quer;reserv=quer?n:0;
-  }catch(x){msgAp=x.message;await veVerba()}
-  pedindo=false;drawPag();guarda();
-  if(quer&&apoio){toca(som);confete()}else som?.close().catch(()=>{});
-};
+    if(API){
+      try{await chama('/apoio',{id:idEnvio,n},'',9000)}
+      catch(x){if(!x.rede&&x.status!==500)throw x;await chama('/apoio',{id:idEnvio,n},'',9000)}
+    }else if(verbaPrevia()<n)throw new Error('O valor separado para o apoio da igreja já foi todo usado.');
+    if(n===nCheio()){apoio=true;reserv=n}
+  }catch(x){msgAp=x.rede?'Não deu para confirmar o apoio agora. Toque de novo.':x.message;if(!x.rede)await veVerba()}
+  pedindo=false;
+  if(etapa===4){drawPag();if(!festa)$('e-arq').textContent=av}
+  guarda();
+  if(festa&&apoio){toca(som);confete()}else som?.close().catch(()=>{});
+}
+$('b-ap').onclick=()=>mudaApoio(!apoio);
 // Quantas inscrições com apoio ainda cabem no limite de R$ 1.000,00
 const verbaPrevia=()=>Math.floor((100000-gente.reduce((t,p)=>t+(p.ap?p.insc:0),0))/1500);
 async function veVerba(){
   if(!API){cabe=Math.max(0,verbaPrevia());return}
-  try{const q=await fetch(API+'/apoio?id='+idEnvio);if(q.ok)cabe=(await q.json()).cabe}catch{}
+  try{const q=await fetch(API+'/apoio?id='+idEnvio,{signal:AbortSignal.timeout?.(8000)});if(q.ok)cabe=(await q.json()).cabe}catch{}
 }
 // Aceita 40, 40,00, 40.00 e 1.000,00
 const centavos=t=>{
@@ -645,16 +657,40 @@ $('volta').onclick=()=>{
   if(k<0)vai(2);else{vez=k;vai(3)}
 };
 // O que foi digitado volta se a página for atualizada enquanto alguém preenche
-function guarda(){window.claude?.hot?.snapshot(()=>({pessoas,vez,etapa,seq,apoio,doa}))}
+// e fica guardado neste aparelho por 24 horas, até a inscrição ser enviada
+const RAS='retiro-rascunho';
+const guardaR=d=>{try{d?localStorage.setItem(RAS,JSON.stringify(d)):localStorage.removeItem(RAS)}catch{}};
+const temDado=l=>l.some(p=>p.nome.trim()||p.nasc||p.cpf);
+function guarda(){
+  window.claude?.hot?.snapshot(()=>({pessoas,vez,etapa,seq,apoio,doa}));
+  if(temDado(pessoas))guardaR({em:Date.now(),id:idEnvio,pessoas,vez,etapa,seq,apoio,doa});
+}
+function poeRascunho(d){
+  pessoas=d.pessoas.map(p=>({...nova(),...p,q:p.q||{}}));seq=Math.max(seq,d.seq||0,...pessoas.map(p=>p.id));vez=Math.min(d.vez||0,pessoas.length-1);
+  idEnvio=d.id||idEnvio;apoio=false;reserv=0;if(d.doa)doa=d.doa;if(doa.v)$('d-valor').value=(doa.v/100).toFixed(2).replace('.',',');
+  drawLista();vai(d.etapa||1);
+  if(d.etapa===4){$('e-arq').textContent='Seus dados voltaram. Só anexe os comprovantes de novo.';if(d.apoio)mudaApoio(true,false)}
+}
+function oferece(){
+  let d;try{d=JSON.parse(localStorage.getItem(RAS))}catch{}
+  if(!d?.pessoas||!temDado(d.pessoas)||Date.now()-d.em>864e5){guardaR(null);return}
+  if(/^#(lideranca$|ver-)/.test(location.hash))return;
+  const n=d.pessoas.map(primeiro).filter(Boolean);
+  $('rc-t').textContent=n.length?'Encontramos a inscrição que você começou: '+Q(n)+'.':'Encontramos a inscrição que você começou.';
+  const c=$('rc');c.returnValue='';
+  c.onclose=()=>{if(c.returnValue==='sim')poeRascunho(d);else if(c.returnValue==='nao')guardaR(null)};
+  c.showModal();
+}
 
 if(API){
   $('pv').hidden=true;$('ftx').textContent='Recebemos sua inscrição. Nos vemos no retiro!';
   $('atx').textContent='Só para a liderança. Não compartilhe estes dados.';
 }
-async function chama(rota,corpo,token){
-  let q;
-  try{q=await fetch(API+rota,{method:'POST',body:corpo instanceof FormData?corpo:JSON.stringify(corpo||{}),headers:token?{Authorization:'Bearer '+token}:{}})}
-  catch{throw new Error('Sem conexão. Confira a internet e tente de novo.')}
+async function chama(rota,corpo,token,ms=25000){
+  let q;const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),ms);
+  try{q=await fetch(API+rota,{signal:ab.signal,method:'POST',body:corpo instanceof FormData?corpo:JSON.stringify(corpo||{}),headers:token?{Authorization:'Bearer '+token}:{}})}
+  catch{throw Object.assign(new Error(ab.signal.aborted?'A resposta demorou demais. Tente de novo.':'Sem conexão. Confira a internet e tente de novo.'),{rede:true})}
+  finally{clearTimeout(tm)}
   const j=await q.json().catch(()=>({}));
   if(!q.ok)throw Object.assign(new Error(j.erro||'Algo deu errado. Tente de novo.'),{status:q.status});
   return j;
@@ -670,12 +706,13 @@ async function reduz(f){
     return j&&(j.size<f.size||!/jpeg|png|webp/.test(f.type))?j:f;
   }catch{return f}
 }
-let idEnvio=crypto.randomUUID();
 async function envia(usa){
   const d=new FormData();
   d.append('dados',JSON.stringify({id:idEnvio,apoio,doacao:vDoa(),total:somaI()+somaS()+somaA()+vDoa(),pessoas:pessoas.map(p=>({nome:p.nome,nasc:p.nasc,cpf:p.cpf,mem:p.mem,so:p.so,tipo:p.tipo,m:p.m,out:p.out,q:p.q}))}));
   for(const k in usa)if(usa[k])d.append(k,await reduz(files[k]),'comprovante');
-  return chama('/inscrever',d);
+  // Repetir é seguro: o servidor reconhece a mesma inscrição e não duplica
+  try{return await chama('/inscrever',d,'',90000)}
+  catch(x){if(!x.rede&&x.status!==500)throw x;return chama('/inscrever',d,'',90000)}
 }
 let enviando=false;
 // Mensagem do Miguel: um bloco por pessoa, com linha em branco entre elas
@@ -832,7 +869,7 @@ function confete(){
   };
   requestAnimationFrame(passo);
 }
-function limpa(){pessoas=[nova()];vez=0;files.insc=files.alim=files.doa=null;apoio=false;reserv=0;msgAp='';doa={on:false,v:0};$('d-valor').value='';drawUp('insc');drawUp('alim');drawUp('doa');drawLista();vai(1,false)}
+function limpa(){pessoas=[nova()];vez=0;files.insc=files.alim=files.doa=null;apoio=false;reserv=0;msgAp='';doa={on:false,v:0};$('d-valor').value='';drawUp('insc');drawUp('alim');drawUp('doa');guardaR(null);drawLista();vai(1,false)}
 // Pessoas inventadas, só para a prévia; os envios de teste entram nesta lista até a página ser fechada
 const gente=[
   ['Rafael Exemplo Costa','14/03/2001','111.111.111-11','comp'],
@@ -1023,7 +1060,7 @@ $('again').onclick=()=>{guardaFim(null);$('fim').hidden=true;$('form').hidden=fa
 function comeca(d){
   if(d?.pessoas?.length){pessoas=d.pessoas.map(p=>({...p,q:p.q||{},so:!!p.so,mem:!!p.mem}));seq=d.seq;vez=Math.min(d.vez,pessoas.length-1);apoio=!!d.apoio;reserv=apoio?nCheio():0;if(d.doa)doa=d.doa;if(doa.v)$('d-valor').value=(doa.v/100).toFixed(2).replace('.',',')}
   drawLista();vai(d?.pessoas?.length?d.etapa:1,false);
-  if(!d?.pessoas?.some(p=>p.nome))reabreFim();
+  if(!d?.pessoas?.some(p=>p.nome)){if(leFim())reabreFim();else oferece()}
 }
 window.claude?.hot?.ready?window.claude.hot.ready(comeca):comeca(window.claude?.hot?.data);
 }
