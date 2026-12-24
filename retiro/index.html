@@ -251,6 +251,9 @@ label.f input[aria-invalid=true]{border-color:var(--err);border-width:2px}
 <style>
 .fim{text-align:center;justify-items:center}.fim svg{width:150px;height:auto}
 .fim dl{width:100%;margin:0;display:grid;gap:10px;text-align:left}.fim dt{color:var(--mute);font-size:15px}.fim dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.gru{width:100%;background:var(--sun);border-radius:16px;padding:22px 18px;display:grid;gap:10px;animation:surge .5s cubic-bezier(.2,1.4,.4,1) 1.2s both}.gru p{font-size:18px;font-weight:600}
+.gru .btn{background:#0f7a43;color:#fff;gap:10px;min-height:60px;font-size:19px}.gru svg{width:24px;height:24px;flex:none}.gru h3{font-size:30px!important}
+@keyframes surge{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .fim .zap{width:100%;background:#e9f6ee;border-radius:16px;padding:18px}.fim h3{font-size:26px}.fim button{background:var(--brown);color:#fff}
 footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
 </style>
@@ -258,6 +261,7 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
   <svg viewBox="0 0 182 56" aria-hidden="true"><use href="#p1"/><use href="#p2" x="26"/><use href="#p1" x="52"/><use href="#p2" x="78"/><use href="#p1" x="104"/><use href="#p2" x="130"/><use href="#p1" x="156"/></svg>
   <h2>Tudo certo, <span id="fn"></span>!</h2>
   <p id="ftx">Esta é a tela que a pessoa verá ao concluir. Na prévia, a inscrição não foi enviada e o link do comprovante ainda não existe.</p>
+  <div class="gru" id="gru" hidden><h3>Grupo dos inscritos</h3><p>Entre para receber informações.</p><a class="btn" id="grul" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.500 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Entrar no grupo</a></div>
   <div class="zap" id="mig" hidden><h3>Envie o comprovante ao Miguel</h3><p>A mensagem já vai pronta, com o link do comprovante. É só tocar em enviar no WhatsApp.</p><a class="btn" id="migl" target="_blank" rel="noopener" href="https://wa.me/5593991192678">Enviar pelo WhatsApp</a></div>
   <dl id="res"></dl>
   <button type="button" id="again">Fazer outra inscrição</button>
@@ -329,7 +333,7 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
 <dialog id="sd" aria-labelledby="sd-t"><svg viewBox="0 0 300 92" aria-hidden="true"><circle cx="150" cy="70" r="56" fill="#fff6d0"/><path d="M0 84C80 72 220 72 300 84V92H0Z" fill="#3A2A2A"/><g transform="translate(59 25)"><use href="#p1"/><use href="#p2" x="26"/><use href="#p1" x="52"/><use href="#p2" x="78"/><use href="#p1" x="104"/><use href="#p2" x="130"/><use href="#p1" x="156"/></g></svg>
 <form method="dialog"><h3 id="sd-t"><span id="sd-n">Tem</span> certeza que vai somente no sábado?</h3>
 <p>O retiro vai de sexta a terça. São cinco dias para se reconectar com Deus e com os amigos, e a sua presença faz falta em cada um deles.</p>
-<p id="sd-v"><b>Com só R$ 10,00 a mais na inscrição, você participa do retiro inteiro.</b></p>
+<p id="sd-v"><b>Com só <span id="sd-d"></span> a mais, já com o seguro, você participa do retiro inteiro.</b></p>
 <button class="fica" value="fica">Quero o retiro completo</button><button class="segue" value="seguir">Seguir só no sábado</button></form></dialog>
 <dialog id="cd" aria-labelledby="ct"><h3 id="ct"></h3><p id="cs" role="status" style="margin-bottom:10px"></p><img id="ci" alt="Comprovante anexado"><a class="btn" id="cl" target="_blank" rel="noopener" style="margin-bottom:10px;width:100%;border:1.5px solid #a8978a;color:var(--ink)" hidden></a><form method="dialog"><button class="pdf">Fechar</button></form></dialog>
 <footer>Ministério Ebenézer, Igreja Central de Uruará<br><a href="#lideranca" id="lk">Área da liderança</a></footer>
@@ -338,6 +342,7 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
 {
 // Vazio = prévia (nada é enviado). Na versão final, é o endereço do serviço que guarda as inscrições
 const API='https://qtcwcxibqberazxfhuwm.supabase.co/functions/v1/retiro';
+const GRUPO='';
 const CDN=API?'lib/':'https://cdn.jsdelivr.net/npm/';
 const $=i=>document.getElementById(i), dig=s=>s.replace(/\D/g,''), files={insc:null,alim:null,doa:null};
 const NOMES={insc:'Comprovante da inscrição',alim:'Comprovante da alimentação',doa:'Comprovante da doação'};
@@ -397,18 +402,19 @@ function drawLista(){
 }
 function drawPart(){
   $('pp').textContent=pessoas.length>1?'Escolha a inscrição de cada pessoa.':'Escolha como você vai participar.';
-  $('part').innerHTML=pessoas.map(p=>`<fieldset class="ops"><legend id="lg-${p.id}"></legend><label class="op"><input type="radio" name="par-${p.id}" id="par-c-${p.id}"><span>Retiro completo<small>5 a 9 de fevereiro</small></span><b id="vc-${p.id}"></b></label><label class="op"><input type="radio" name="par-${p.id}" id="par-s-${p.id}"><span>Somente sábado<small>6 de fevereiro</small></span><b id="vs-${p.id}"></b></label></fieldset>`).join('');
+  $('part').innerHTML=pessoas.map(p=>`<fieldset class="ops"><legend id="lg-${p.id}"></legend><label class="op"><input type="radio" name="par-${p.id}" id="par-c-${p.id}"><span>Retiro completo<small>5 a 9 de fevereiro</small><small id="sc-${p.id}"></small></span><b id="vc-${p.id}"></b></label><label class="op"><input type="radio" name="par-${p.id}" id="par-s-${p.id}"><span>Somente sábado<small>6 de fevereiro</small><small id="ss-${p.id}"></small></span><b id="vs-${p.id}"></b></label></fieldset>`).join('');
   for(const p of pessoas){
     const i=isento(p);
     $('lg-'+p.id).textContent=p.nome.trim()+(i?' (isento até 5 anos)':'');
     $('vc-'+p.id).textContent=i?'Isento':real(INSC.completo);$('vs-'+p.id).textContent=i?'Isento':real(INSC.sabado);
+    if(!i){$('sc-'+p.id).textContent='+ seguro '+real(SEGURO.completo);$('ss-'+p.id).textContent='+ seguro '+real(SEGURO.sabado)}
     const c=$('par-c-'+p.id),b=$('par-s-'+p.id);
     c.checked=!p.so;b.checked=p.so;
     c.onchange=()=>{p.so=false;guarda()};
     b.onchange=()=>{
       const d=$('sd');
       $('sd-n').textContent=primeiro(p)?primeiro(p)+', tem':'Tem';
-      $('sd-v').hidden=isento(p);d.returnValue='';
+      $('sd-v').hidden=isento(p);$('sd-d').textContent=real(INSC.completo+SEGURO.completo-INSC.sabado-SEGURO.sabado);d.returnValue='';
       d.onclose=()=>{
         if(d.returnValue==='seguir'){p.so=true;if(p.tipo==='comp')p.tipo='';p.m=p.m.filter(x=>x[2]==='s')}
         else{p.so=false;c.checked=true}
@@ -449,6 +455,10 @@ const valI=p=>apoio&&!p.so?valB(p)/2:valB(p);
 const podeApoio=()=>comem().length>1&&comem().some(p=>!p.so);
 const somaB=()=>pessoas.reduce((t,p)=>t+valB(p),0);
 const vDoa=()=>doa.on?doa.v:0;
+// Seguro de Vida Plano III: entra sozinho para cada pagante e não recebe o desconto do apoio
+const SEGURO={completo:402,sabado:67};
+const valS=p=>isento(p)?0:p.so?SEGURO.sabado:SEGURO.completo;
+const somaS=()=>pessoas.reduce((t,p)=>t+valS(p),0);
 const somaI=()=>pessoas.reduce((t,p)=>t+valI(p),0);
 const comem=()=>pessoas.filter(p=>!isento(p));
 const temOut=p=>tp(p)==='ref'&&p.m.includes('m-out');
@@ -507,20 +517,21 @@ $('descr').addEventListener('input',()=>{pessoas[vez].out=$('descr').value;if($(
 const linha=(a,b)=>{const d=el('div',el('span',a),el('span',b));d.className='ln';return d};
 function drawPag(){
   if(!podeApoio())apoio=false;
-  const n=pessoas.length,a=temA(),si=somaI(),q=pessoas.filter(p=>valA(p)),tot=si+somaA();
+  const n=pessoas.length,a=temA(),si=somaI(),ss=somaS(),q=pessoas.filter(p=>valA(p)),tot=si+ss+somaA();
   $('rs').replaceChildren(...pessoas.map(p=>el('li',el('b',p.nome.trim()+(crianca(p)?' (criança)':'')),
     linha('Inscrição'+(p.so?', só sábado':', retiro completo'),isento(p)?'Isento':real(valB(p))),
+    ...(valS(p)?[linha('Seguro de Vida Plano III',real(valS(p)))]:[]),
     linha(['falar','isento'].includes(tp(p))?'Alimentação':txtA(p),isento(p)?'Isento':p.tipo==='falar'?'A combinar':real(valA(p))))));
   $('vt').textContent=real(tot+vDoa());
   $('l-ap').hidden=!apoio;$('v-ap').textContent='− '+real(somaB()-si);
   $('l-do').hidden=!vDoa();$('v-do').textContent=real(vDoa());
   $('cx-ap').hidden=!podeApoio();$('b-ap').setAttribute('aria-pressed',apoio);
   $('b-ap').textContent=apoio?'Apoio de 50% aplicado':'Preciso de apoio da igreja!🙏🏻';
-  $('t-ap').textContent=apoio?'De '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição do retiro completo.';
+  $('t-ap').textContent=apoio?'Inscrição de '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição do retiro completo. O seguro não tem desconto.';
   mostraDoa();
   const c=pessoas.filter(p=>valB(p)===INSC.completo).length,b=pessoas.filter(p=>valB(p)===INSC.sabado).length;
-  $('vi').textContent=real(si);
-  $('vid').textContent=[c&&`${c} ${c>1?'inscrições':'inscrição'} do retiro completo`,b&&`${b} só sábado`].filter(Boolean).join(' e ');
+  $('vi').textContent=real(si+ss);
+  $('vid').textContent=[c&&`${c} ${c>1?'inscrições':'inscrição'} do retiro completo`,b&&`${b} só sábado`].filter(Boolean).join(' e ')+(ss?', com '+real(ss)+' de seguro':'');
   $('va').textContent=real(somaA());$('vd').textContent=q.length>1?`Alimentação de ${q.length} pessoas`:q.length?(n>1?'Alimentação de '+primeiro(q[0]):txtA(q[0])):'';
   $('pixb').hidden=!a;$('pixa').hidden=!si;
   document.querySelector('[data-u=alim]').hidden=!a;document.querySelector('[data-u=insc]').hidden=!si;
@@ -553,7 +564,7 @@ drawUp('insc');drawUp('alim');drawUp('doa');
 
 // Pix Copia e Cola (BR Code estático do Banco Central): leva a chave e o valor no mesmo código
 const PIX={
-  insc:{chave:'centraluruara.mopa@adventistas.org',nome:'IGREJA CENTRAL URUARA',valor:()=>somaI()},
+  insc:{chave:'centraluruara.mopa@adventistas.org',nome:'IGREJA CENTRAL URUARA',valor:()=>somaI()+somaS()},
   alim:{chave:'29365473268',nome:'RETIRO AJAU 2027',valor:()=>somaA()},
   doa:{chave:'centraluruara.mopa@adventistas.org',nome:'IGREJA CENTRAL URUARA',valor:()=>vDoa()}
 };
@@ -635,9 +646,9 @@ async function reduz(f){
 let idEnvio=crypto.randomUUID();
 async function envia(usa){
   const d=new FormData();
-  d.append('dados',JSON.stringify({id:idEnvio,apoio,doacao:vDoa(),total:somaI()+somaA()+vDoa(),pessoas:pessoas.map(p=>({nome:p.nome,nasc:p.nasc,cpf:p.cpf,mem:p.mem,so:p.so,tipo:p.tipo,m:p.m,out:p.out,q:p.q}))}));
+  d.append('dados',JSON.stringify({id:idEnvio,apoio,doacao:vDoa(),total:somaI()+somaS()+somaA()+vDoa(),pessoas:pessoas.map(p=>({nome:p.nome,nasc:p.nasc,cpf:p.cpf,mem:p.mem,so:p.so,tipo:p.tipo,m:p.m,out:p.out,q:p.q}))}));
   for(const k in usa)if(usa[k])d.append(k,await reduz(files[k]),'comprovante');
-  return (await chama('/inscrever',d)).link;
+  return chama('/inscrever',d);
 }
 let enviando=false;
 $('form').onsubmit=async e=>{
@@ -666,20 +677,21 @@ $('form').onsubmit=async e=>{
   $('e-arq').textContent=falta.length?'Falta anexar: '+falta.map(k=>NOMES[k].toLowerCase()).join(' e ')+'.':'';
   if(falta.length){$('file-'+falta[0]).focus();return}
   if(enviando)return;
-  const som=preparaSom();let link=null; // o som precisa nascer junto com o toque no botão
+  const som=preparaSom();let link=null,grupo=GRUPO; // o som precisa nascer junto com o toque no botão
   if(API){
     enviando=true;$('form').inert=true;$('send').textContent='Enviando...';
-    try{link=await envia(usa)}
+    try{({link,grupo}=await envia(usa))}
     catch(x){$('e-arq').textContent=x.message;som?.close().catch(()=>{});return}
     finally{enviando=false;$('form').inert=false;$('send').textContent=pessoas.length>1?'Enviar inscrições':'Enviar inscrição'}
   }
   const pg=pessoas.filter(p=>valA(p));
   $('mig').hidden=!paga;
+  $('gru').hidden=!grupo;if(grupo)$('grul').href=grupo;
   if(paga)$('migl').href='https://wa.me/5593991192678?text='+encodeURIComponent('Olá, Miguel! Fiz o Pix da alimentação do Retiro Espiritual AJAU 2027.\n'+pg.map(p=>`${p.nome.trim()} (${faixa(p)}): ${txtA(p)}, ${real(valA(p))}`).join('\n')+(pessoas.some(isento)?'\nIsentos até 5 anos: '+Q(pessoas.filter(isento).map(p=>p.nome.trim())):'')+`\nTotal: ${real(somaA())}\nComprovante: ${API?link:'(na versão final, o link entra aqui)'}`);
-  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:valI(p)?files.insc:null,alim:valA(p)?files.alim:null}});
+  if(!API)for(const p of pessoas)gente.push({nome:p.nome.trim(),nasc:p.nasc,cpf:p.cpf,tipo:tp(p),mem:p.mem,ap:valI(p)<valB(p),so:p.so,insc:valI(p),seg:valS(p),ref:refs(p),m:tp(p)==='ref'?p.m:[],nOut:nOut(p),qtd:nRef(p),valor:valA(p),faixa:faixa(p),arq:{insc:valI(p)?files.insc:null,alim:valA(p)?files.alim:null}});
   if(!API&&vDoa())doacoes.push({nome:pessoas[0].nome.trim(),valor:vDoa(),arq:{doa:files.doa}});
   $('fn').textContent=primeiro(pessoas[0]);
-  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição do retiro completo, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),['Valor total',real(somaI()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
+  $('res').replaceChildren(...[...pessoas.map(p=>[p.nome.trim(),(p.so?'Só sábado. ':'Retiro completo. ')+(isento(p)?'Isento de inscrição e alimentação':txtA(p))]),...(apoio?[['Apoio da igreja','50% da inscrição do retiro completo, menos '+real(somaB()-somaI())]]:[]),...(vDoa()?[['Doação de padrinho',real(vDoa())+'. Muito obrigado!']]:[]),...(somaS()?[['Seguro de Vida Plano III',real(somaS())]]:[]),['Valor total',real(somaI()+somaS()+somaA()+vDoa())],...Object.keys(NOMES).filter(k=>usa[k]).map(k=>[NOMES[k],files[k].name])].map(([a,b])=>el('div',el('dt',a),el('dd',b))));
   $('form').hidden=true;$('fim').hidden=false;$('fim').focus();$('fim').scrollIntoView({block:'start'});
   toca(som);confete();
   limpa();idEnvio=crypto.randomUUID();
@@ -755,7 +767,7 @@ const gente=[
   ['Érica Exemplo Souza','17/06/1996','555.555.555-55','falar'],
   ['Alice Exemplo Costa','10/10/2022','777.777.777-77',''],
   ['Daniel Exemplo Alves','09/09/2017','666.666.666-66','comp']
-].map(([nome,nasc,cpf,tipo,m=[]])=>{const p={nome,nasc,cpf,tipo,m:m.map(i=>REF[i][2]),out:'',q:{},mem:true,so:nome.startsWith('João')};return {...p,tipo:tp(p),insc:valI(p),ref:refs(p),nOut:0,qtd:nRef(p),valor:valA(p),faixa:faixa(p)}});
+].map(([nome,nasc,cpf,tipo,m=[]])=>{const p={nome,nasc,cpf,tipo,m:m.map(i=>REF[i][2]),out:'',q:{},mem:true,so:nome.startsWith('João')};return {...p,tipo:tp(p),insc:valI(p),seg:valS(p),ref:refs(p),nOut:0,qtd:nRef(p),valor:valA(p),faixa:faixa(p)}});
 const conta=l=>{const c=l.filter(p=>p.faixa!=='Adulto').length,a=l.length-c;return l.length+(l.length?` (${a} ${a===1?'adulto':'adultos'}, ${c} ${c===1?'criança':'crianças'})`:'')};
 const doacoes=[{nome:'Rafael Exemplo Costa',valor:3000}];
 const pagina=API?location.origin+location.pathname:'';
@@ -809,7 +821,7 @@ function drawAdm(){
   $('l-ins').replaceChildren(...g.flatMap(p=>[el('tr',el('td',p.nome),el('td',p.nasc),el('td',p.cpf)),Object.assign(el('tr',Object.assign(el('td',(p.mem?'Membro da Central':(p.faixa==='Adulto'?'Não marcou membro':'Criança acompanhada'))+', '+(p.so?'só sábado':'retiro completo')+(p.ap?', com apoio de 50%':'')+'. ',verComp(p,'insc')),{colSpan:3})),{className:'cv'})]));
   $('n-doa').textContent='Padrinhos: '+real(doacoes.reduce((t,p)=>t+p.valor,0));
   $('l-doa').replaceChildren(...doacoes.map(p=>el('li',el('span',p.nome),el('span',real(p.valor)),el('span',verComp(p,'doa')))));
-  $('ti').replaceChildren(...[['Membros da Central',p=>p.mem],['Só sábado',p=>p.so],['Isentos até 5 anos',p=>p.tipo==='isento'],['Com apoio de 50%',p=>p.ap]].map(([t,fn])=>el('div',el('b',String(g.filter(fn).length)),t)));
+  $('ti').replaceChildren(...[['Membros da Central',p=>p.mem],['Só sábado',p=>p.so],['Isentos até 5 anos',p=>p.tipo==='isento'],['Com apoio de 50%',p=>p.ap]].map(([t,fn])=>el('div',el('b',String(g.filter(fn).length)),t)),el('div',el('b',real(g.reduce((t,p)=>t+(p.seg||0),0))),'Total do seguro'));
   const li=(t,fn)=>$('l-'+t).replaceChildren(...(de(t).length?de(t).map(fn):[Object.assign(el('li','Ninguém ainda'),{className:'vz'})]));
   $('n-comp').textContent='Combo 13 refeições: '+conta(de('comp'));
   $('n-ref').textContent='Avulsa: '+conta(de('ref'));
@@ -836,7 +848,7 @@ function montaPdf(k){
   const tab=(head,body,cols={})=>{d.autoTable({startY:y,didDrawCell:c=>{const u=c.section==='body'&&c.cell.raw?.url;if(u)d.link(c.cell.x,c.cell.y,c.cell.width,c.cell.height,{url:u})},head:[head],body,columnStyles:cols,margin:{left:14,right:14,bottom:18},rowPageBreak:'avoid',styles:{fontSize:10.5,cellPadding:2.6,textColor:M},headStyles:{fillColor:[245,194,16],textColor:M},alternateRowStyles:{fillColor:[253,248,230]}});y=d.lastAutoTable.finalY+12};
   const tit=t=>{if(y>d.internal.pageSize.getHeight()-47){d.addPage();y=20}d.setFont('helvetica','bold').setFontSize(14).setTextColor(...M).text(t,14,y);y+=4};
   const num=a=>a.map((l,i)=>[i+1,...l]),n0={0:{cellWidth:12}};
-  if(k==='ins')tab(['Nº','Nome completo','Nascimento','CPF','Membro','Participação','Valor','Comprovante'],num(g.map(p=>[p.nome,p.nasc,p.cpf,p.mem?'Sim':'Não',p.so?'Só sábado':'Completo',p.insc?real(p.insc)+(p.ap?' (apoio)':''):'Isento',compTxt(p,'insc')])),{...n0,2:{cellWidth:27},3:{cellWidth:35},4:{cellWidth:22},5:{cellWidth:30},6:{cellWidth:25},7:{cellWidth:44}}),tit('Padrinhos: '+real(doacoes.reduce((t,p)=>t+p.valor,0))),tab(['Nº','Nome completo','Doação','Comprovante'],doacoes.length?num(doacoes.map(p=>[p.nome,real(p.valor),compTxt(p,'doa')])):[['','Ninguém ainda','','']],{...n0,2:{cellWidth:32},3:{cellWidth:50}});
+  if(k==='ins')tab(['Nº','Nome completo','Nascimento','CPF','Membro','Participação','Valor','Seguro','Comprovante'],num(g.map(p=>[p.nome,p.nasc,p.cpf,p.mem?'Sim':'Não',p.so?'Só sábado':'Completo',p.insc?real(p.insc)+(p.ap?' (apoio)':''):'Isento',p.seg?real(p.seg):'-',compTxt(p,'insc')])),{...n0,2:{cellWidth:27},3:{cellWidth:35},4:{cellWidth:22},5:{cellWidth:30},6:{cellWidth:25},7:{cellWidth:20},8:{cellWidth:44}}),tit('Padrinhos: '+real(doacoes.reduce((t,p)=>t+p.valor,0))),tab(['Nº','Nome completo','Doação','Comprovante'],doacoes.length?num(doacoes.map(p=>[p.nome,real(p.valor),compTxt(p,'doa')])):[['','Ninguém ainda','','']],{...n0,2:{cellWidth:32},3:{cellWidth:50}});
   else{
     const c=de('comp'),a=de('ref'),f=de('falar');y+=5;
     tit(`Combo 13 refeições: ${conta(c)}`);tab(['Nº','Nome completo','Faixa','Valor','Comprovante'],c.length?num(c.map(p=>[p.nome,p.faixa,real(p.valor),compTxt(p,'alim')])):[['','Ninguém ainda','','','']],{...n0,2:{cellWidth:38},3:{cellWidth:28},4:{cellWidth:42}});
@@ -861,7 +873,7 @@ function montaXls(k){
     ws['!cols']=w.map(wch=>({wch}));ws['!autofilter']={ref:ws['!ref']};
     XLSX.utils.book_append_sheet(wb,ws,nome);
   };
-  if(k==='ins')folha('Inscritos',['Nome completo','Data de nascimento','CPF','Membro da Central','Participação','Valor da inscrição','Apoio de 50%','Comprovante da inscrição'],g.map(p=>[t(p.nome),data(p.nasc),t(p.cpf),t(p.mem?'Sim':'Não'),t(p.so?'Só sábado':'Retiro completo'),n(p.insc/100,R),t(p.ap?'Sim':'Não'),t(compTxt(p,'insc'))]),[38,20,18,20,18,20,16,40]),folha('Padrinhos',['Nome completo','Doação','Comprovante'],doacoes.map(p=>[t(p.nome),n(p.valor/100,R),t(compTxt(p,'doa'))]),[38,14,40]);
+  if(k==='ins')folha('Inscritos',['Nome completo','Data de nascimento','CPF','Membro da Central','Participação','Valor da inscrição','Seguro de Vida Plano III','Apoio de 50%','Comprovante da inscrição'],g.map(p=>[t(p.nome),data(p.nasc),t(p.cpf),t(p.mem?'Sim':'Não'),t(p.so?'Só sábado':'Retiro completo'),n(p.insc/100,R),n((p.seg||0)/100,R),t(p.ap?'Sim':'Não'),t(compTxt(p,'insc'))]),[38,20,18,20,18,20,24,16,40]),folha('Padrinhos',['Nome completo','Doação','Comprovante'],doacoes.map(p=>[t(p.nome),n(p.valor/100,R),t(compTxt(p,'doa'))]),[38,14,40]);
   else{
     const L={comp:'Combo 13 refeições',ref:'Avulsa',isento:'Isento',falar:'A combinar com o Miguel'};
     const it=Object.keys(L).flatMap(x=>g.filter(p=>p.tipo===x));
