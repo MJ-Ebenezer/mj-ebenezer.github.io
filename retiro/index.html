@@ -314,6 +314,7 @@ footer{color:#e9dccf;text-align:center;padding:0 16px 34px;font-size:15px}
   <section class="sheet" id="p-ins" role="tabpanel" aria-labelledby="t-ins">
     <h2 id="n-ins"></h2><p>Em ordem alfabética.</p>
     <div class="tot" id="ti"></div>
+    <p id="vb" style="font-weight:600"></p>
     <div class="exp" role="group" aria-labelledby="ex-ins"><p id="ex-ins">Exportar lista em:</p><button type="button" class="pdf x" id="xls-ins">Excel (.xlsx)</button><button type="button" class="pdf" id="pdf-ins">PDF</button></div><span class="e" id="ep-ins" role="alert"></span>
     <table><thead><tr><th>Nome completo</th><th>Nascimento</th><th>CPF</th></tr></thead><tbody id="l-ins"></tbody></table>
     <div class="gr"><h3 id="n-doa"></h3><ul id="l-doa"></ul></div>
@@ -426,7 +427,7 @@ function drawPart(){
 }
 $('mais').onclick=()=>{const p=nova();pessoas.push(p);drawLista();guarda();$('nome-'+p.id).closest('section').scrollIntoView({block:'start'});$('nome-'+p.id).focus({preventScroll:true})};
 
-const real=c=>'R$ '+(c/100).toFixed(2).replace('.',',');
+const real=c=>'R$ '+(c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'.');
 // Valores em centavos. Criança: até 12 anos completos no primeiro dia do retiro
 const PRECO={
   adulto:{combo:11000,cafe:1500,almoco:2500,jantar:2000},
@@ -448,7 +449,9 @@ const preco=p=>PRECO[crianca(p)?'crianca':'adulto'];
 const tp=p=>isento(p)?'isento':p.tipo;
 // Criança até 12 anos não precisa marcar quando vai com um adulto que é membro
 const okMem=p=>p.mem||(crianca(p)&&pessoas.some(o=>o.mem&&!crianca(o)));
-let apoio=false,doa={on:false,v:0};
+let apoio=false,reserv=0,cabe=20,pedindo=false,msgAp='',verba=null;
+const nCheio=()=>pessoas.filter(p=>!isento(p)&&!p.so).length;
+let doa={on:false,v:0};
 const valB=p=>isento(p)?0:p.so?INSC.sabado:INSC.completo;
 // O apoio de 50% vale só para quem vai ao retiro completo
 const valI=p=>apoio&&!p.so?valB(p)/2:valB(p);
@@ -516,7 +519,10 @@ $('descr').addEventListener('input',()=>{pessoas[vez].out=$('descr').value;if($(
 
 const linha=(a,b)=>{const d=el('div',el('span',a),el('span',b));d.className='ln';return d};
 function drawPag(){
-  if(!podeApoio())apoio=false;
+  if(apoio&&(!podeApoio()||reserv!==nCheio())){
+    apoio=false;reserv=0;msgAp='A inscrição mudou. Toque de novo para pedir o apoio.';
+    if(API)chama('/apoio',{id:idEnvio,n:0}).catch(()=>{});
+  }
   const n=pessoas.length,a=temA(),si=somaI(),ss=somaS(),q=pessoas.filter(p=>valA(p)),tot=si+ss+somaA();
   $('rs').replaceChildren(...pessoas.map(p=>el('li',el('b',p.nome.trim()+(crianca(p)?' (criança)':'')),
     linha('Inscrição'+(p.so?', só sábado':', retiro completo'),isento(p)?'Isento':real(valB(p))),
@@ -526,8 +532,10 @@ function drawPag(){
   $('l-ap').hidden=!apoio;$('v-ap').textContent='− '+real(somaB()-si);
   $('l-do').hidden=!vDoa();$('v-do').textContent=real(vDoa());
   $('cx-ap').hidden=!podeApoio();$('b-ap').setAttribute('aria-pressed',apoio);
-  $('b-ap').textContent=apoio?'Apoio de 50% aplicado':'Preciso de apoio da igreja!🙏🏻';
-  $('t-ap').textContent=apoio?'Inscrição de '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição do retiro completo. O seguro não tem desconto.';
+  const semVerba=!apoio&&cabe<nCheio();
+  $('b-ap').disabled=semVerba;
+  $('b-ap').textContent=apoio?'Apoio de 50% aplicado':semVerba?'Apoio esgotado':'Preciso de apoio da igreja!🙏🏻';
+  $('t-ap').textContent=semVerba?(cabe?'O que resta do apoio da igreja não cobre esta inscrição.':'O valor separado para o apoio da igreja já foi todo usado.'):!apoio&&msgAp?msgAp:apoio?'Inscrição de '+real(somaB())+' por '+real(si)+'. Toque de novo para retirar.':'Família com 2 ou mais pagantes (a partir de 6 anos): 50% de desconto só na inscrição do retiro completo. O seguro não tem desconto.';
   mostraDoa();
   const c=pessoas.filter(p=>valB(p)===INSC.completo).length,b=pessoas.filter(p=>valB(p)===INSC.sabado).length;
   $('vi').textContent=real(si+ss);
@@ -581,7 +589,24 @@ for(const b of document.querySelectorAll('[data-px]'))b.onclick=async()=>{
   catch{t.value=c;t.hidden=false;t.focus();t.select();avisa(b,'Copie o código abaixo','Copiar Pix com valor')}
 };
 
-$('b-ap').onclick=()=>{apoio=!apoio;drawPag();guarda();if(apoio){toca(preparaSom());confete()}};
+$('b-ap').onclick=async()=>{
+  if(pedindo)return;
+  const quer=!apoio,n=nCheio(),som=quer?preparaSom():null;
+  pedindo=true;msgAp='';$('b-ap').textContent=quer?'Verificando...':'Retirando...';
+  try{
+    if(API)await chama('/apoio',{id:idEnvio,n:quer?n:0});
+    else if(quer&&verbaPrevia()<n)throw new Error('O valor separado para o apoio da igreja já foi todo usado.');
+    apoio=quer;reserv=quer?n:0;
+  }catch(x){msgAp=x.message;await veVerba()}
+  pedindo=false;drawPag();guarda();
+  if(quer&&apoio){toca(som);confete()}else som?.close().catch(()=>{});
+};
+// Quantas inscrições com apoio ainda cabem no limite de R$ 1.000,00
+const verbaPrevia=()=>Math.floor((100000-gente.reduce((t,p)=>t+(p.ap?p.insc:0),0))/1500);
+async function veVerba(){
+  if(!API){cabe=Math.max(0,verbaPrevia());return}
+  try{const q=await fetch(API+'/apoio?id='+idEnvio);if(q.ok)cabe=(await q.json()).cabe}catch{}
+}
 // Aceita 40, 40,00, 40.00 e 1.000,00
 const centavos=t=>{
   t=t.replace(/[^\d.,]/g,'');const m=/^(.*)[.,](\d{1,2})$/.exec(t);
@@ -605,7 +630,7 @@ function vai(n,foco=true){
   if(n===3)mostraFood();
   for(const x of document.querySelectorAll('[data-e]'))x.hidden=+x.dataset.e!==n;
   [...$('et').children].forEach((l,i)=>{l.className=i<n?'on':'';i===n-1?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});
-  if(n===4)drawPag();
+  if(n===4){drawPag();if(podeApoio()&&!apoio)veVerba().then(()=>{if(etapa===4&&!pedindo&&!enviando)drawPag()})}
   $('volta').hidden=n===1;$('send').textContent=n===4?(pessoas.length>1?'Enviar inscrições':'Enviar inscrição'):'Avançar';
   guarda();
   if(foco){$('form').scrollIntoView({block:'start'});document.querySelector(`[data-e="${n}"] h2`).focus({preventScroll:true})}
@@ -757,7 +782,7 @@ function confete(){
   };
   requestAnimationFrame(passo);
 }
-function limpa(){pessoas=[nova()];vez=0;files.insc=files.alim=files.doa=null;apoio=false;doa={on:false,v:0};$('d-valor').value='';drawUp('insc');drawUp('alim');drawUp('doa');drawLista();vai(1,false)}
+function limpa(){pessoas=[nova()];vez=0;files.insc=files.alim=files.doa=null;apoio=false;reserv=0;msgAp='';doa={on:false,v:0};$('d-valor').value='';drawUp('insc');drawUp('alim');drawUp('doa');drawLista();vai(1,false)}
 // Pessoas inventadas, só para a prévia; os envios de teste entram nesta lista até a página ser fechada
 const gente=[
   ['Rafael Exemplo Costa','14/03/2001','111.111.111-11','comp'],
@@ -798,7 +823,7 @@ async function carregaLista(){
     const p={...x,cpf:mask.cpf(x.cpf),m:x.out?[...x.m,'m-out']:x.m,ap:x.insc>0&&x.insc<(x.so?INSC.sabado:INSC.completo)};
     gente.push({...p,ref:refs(p),nOut:nOut(p),qtd:nRef(p),faixa:faixa(p)});
   }
-  doacoes.push(...d.doacoes);
+  doacoes.push(...d.doacoes);verba=d.apoio;
 }
 async function abre(g,k,titulo){
   $('ct').textContent=titulo||NOMES[k];$('ci').hidden=true;$('cl').hidden=true;$('cs').textContent='Abrindo...';$('cd').onclose=()=>{$('ci').removeAttribute('src')};
@@ -819,6 +844,8 @@ function drawAdm(){
   const g=[...gente].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')),de=t=>g.filter(p=>p.tipo===t);
   $('n-ins').textContent=g.length+(g.length===1?' inscrito':' inscritos');
   $('l-ins').replaceChildren(...g.flatMap(p=>[el('tr',el('td',p.nome),el('td',p.nasc),el('td',p.cpf)),Object.assign(el('tr',Object.assign(el('td',(p.mem?'Membro da Central':(p.faixa==='Adulto'?'Não marcou membro':'Criança acompanhada'))+', '+(p.so?'só sábado':'retiro completo')+(p.ap?', com apoio de 50%':'')+'. ',verComp(p,'insc')),{colSpan:3})),{className:'cv'})]));
+  const vu=verba?verba.usado:gente.reduce((t,p)=>t+(p.ap?p.insc:0),0),vl=verba?verba.limite:100000;
+  $('vb').textContent='Apoio da igreja: '+real(vu)+' usados de '+real(vl)+(verba?.reservado?', mais '+real(verba.reservado)+' reservados para quem está pagando agora':'')+'.';
   $('n-doa').textContent='Padrinhos: '+real(doacoes.reduce((t,p)=>t+p.valor,0));
   $('l-doa').replaceChildren(...doacoes.map(p=>el('li',el('span',p.nome),el('span',real(p.valor)),el('span',verComp(p,'doa')))));
   $('ti').replaceChildren(...[['Membros da Central',p=>p.mem],['Só sábado',p=>p.so],['Isentos até 5 anos',p=>p.tipo==='isento'],['Com apoio de 50%',p=>p.ap]].map(([t,fn])=>el('div',el('b',String(g.filter(fn).length)),t)),el('div',el('b',real(g.reduce((t,p)=>t+(p.seg||0),0))),'Total do seguro'));
@@ -944,7 +971,7 @@ function rota(){
 addEventListener('hashchange',rota);rota();
 $('again').onclick=()=>{$('fim').hidden=true;$('form').hidden=false;vai(1)};
 function comeca(d){
-  if(d?.pessoas?.length){pessoas=d.pessoas.map(p=>({...p,q:p.q||{},so:!!p.so,mem:!!p.mem}));seq=d.seq;vez=Math.min(d.vez,pessoas.length-1);apoio=!!d.apoio;if(d.doa)doa=d.doa;if(doa.v)$('d-valor').value=(doa.v/100).toFixed(2).replace('.',',')}
+  if(d?.pessoas?.length){pessoas=d.pessoas.map(p=>({...p,q:p.q||{},so:!!p.so,mem:!!p.mem}));seq=d.seq;vez=Math.min(d.vez,pessoas.length-1);apoio=!!d.apoio;reserv=apoio?nCheio():0;if(d.doa)doa=d.doa;if(doa.v)$('d-valor').value=(doa.v/100).toFixed(2).replace('.',',')}
   drawLista();vai(d?.pessoas?.length?d.etapa:1,false);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(comeca):comeca(window.claude?.hot?.data);
