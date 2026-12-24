@@ -385,7 +385,7 @@ const mostraFaixa=p=>{
 function drawLista(){
   const um=pessoas.length===1;
   $('lista').innerHTML=pessoas.map((p,n)=>`<section class="sheet"><div class="cab"><h2 tabindex="-1">${um?'Seus dados':'Inscrição '+(n+1)}</h2>${um?'':`<button type="button" class="rm" data-rm="${p.id}" aria-label="Remover inscrição ${n+1}">Remover</button>`}</div>${campo(p,'nome','Nome completo','autocomplete="off" autocapitalize="words" maxlength="120"')}<div class="two">${campo(p,'nasc','Data de nascimento','inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"').replace('</label>',`<span class="fa" id="fa-${p.id}" role="status"></span></label>`)}${campo(p,'cpf','CPF','inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off"')}</div>
-<label class="mk"><input type="checkbox" id="mem-${p.id}" aria-describedby="nm-${p.id}">Sou membro da Central</label><p class="poxa" id="nm-${p.id}" role="alert" hidden>Poxa, procure a direção da sua igreja para continuar.</p></section>`).join('');
+<label class="mk"><input type="checkbox" id="mem-${p.id}" aria-describedby="nm-${p.id}">Sou membro da Central</label><p class="poxa" id="nm-${p.id}" role="alert" hidden>Marque se você é membro da Central.</p></section>`).join('');
   for(const p of pessoas)for(const c of ['nome','nasc','cpf']){
     const i=$(c+'-'+p.id);i.value=p[c];
     i.oninput=()=>{
